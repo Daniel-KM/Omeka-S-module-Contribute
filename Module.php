@@ -540,6 +540,18 @@ class Module extends AbstractModule
                 [$this, 'addResourceTemplateFormJs']
             );
         }
+
+        // Add a task to convert the data of the module Collecting.
+        $sharedEventManager->attach(
+            \EasyAdmin\Form\CheckAndFixForm::class,
+            'form.add_elements',
+            [$this, 'handleEasyAdminJobsForm']
+        );
+        $sharedEventManager->attach(
+            \EasyAdmin\Controller\Admin\CheckAndFixController::class,
+            'easyadmin.job',
+            [$this, 'handleEasyAdminJobs']
+        );
     }
 
     public function handleMainSettings(Event $event): void
@@ -547,6 +559,110 @@ class Module extends AbstractModule
         $this->handleAnySettings($event, 'settings');
 
         $this->mergeMainAndTemplateSettings();
+
+        // The conversion of the module Collecting is available only when its
+        // tables exist.
+        $connection = $this->getServiceLocator()->get('Omeka\Connection');
+        if (!\Contribute\Job\ConvertCollecting::hasCollectingTables($connection)) {
+            return;
+        }
+
+        /** @var \Laminas\Form\Form $form */
+        $form = $event->getTarget();
+        $form->add([
+            'name' => 'contribute_convert_collecting',
+            'type' => \Laminas\Form\Element\Checkbox::class,
+            'options' => [
+                'element_group' => 'contribution',
+                'label' => 'Convert the forms and the submissions of the module Collecting (or use EasyAdmin)', // @translate
+                'info' => 'Each distinct form is converted into a resource template and each submission into a validated contribution. The items and their visibility are kept. The conversion can be run again.', // @translate
+            ],
+            'attributes' => [
+                'id' => 'contribute_convert_collecting',
+            ],
+        ]);
+
+        $params = $this->getServiceLocator()->get('ViewHelperManager')->get('params')->fromPost();
+        if (!empty($params['contribute_convert_collecting'])) {
+            $this->dispatchConvertCollecting();
+        }
+    }
+
+    protected function dispatchConvertCollecting(): void
+    {
+        $services = $this->getServiceLocator();
+        $urlHelper = $services->get('ViewHelperManager')->get('url');
+        $messenger = $services->get('ControllerPluginManager')->get('messenger');
+
+        $job = $services->get(\Omeka\Job\Dispatcher::class)
+            ->dispatch(\Contribute\Job\ConvertCollecting::class);
+
+        $message = new PsrMessage(
+            'Converting the forms and the submissions of the module Collecting in background (job {link_job}#{job_id}{link_end}, {link_log}logs{link_end}).', // @translate
+            [
+                'link_job' => sprintf('<a href="%s">', htmlspecialchars($urlHelper('admin/id', ['controller' => 'job', 'id' => $job->getId()]))),
+                'job_id' => $job->getId(),
+                'link_end' => '</a>',
+                'link_log' => class_exists('Log\Module', false)
+                    ? sprintf('<a href="%1$s">', htmlspecialchars($urlHelper('admin/default', ['controller' => 'log'], ['query' => ['job_id' => $job->getId()]])))
+                    : sprintf('<a href="%1$s" target="_blank" rel="noopener noreferrer">', htmlspecialchars($urlHelper('admin/id', ['controller' => 'job', 'action' => 'log', 'id' => $job->getId()]))),
+            ]
+        );
+        $message->setEscapeHtml(false);
+        $messenger->addSuccess($message);
+
+        $privateIds = \Contribute\Job\ConvertCollecting::privateItemIdsNotReviewed($services->get('Omeka\Connection'));
+        if ($privateIds) {
+            $message = new PsrMessage(
+                'The items submitted via Collecting are kept private. Check the {count} items not reviewed and make them public if needed: {link}items{link_end}.', // @translate
+                [
+                    'count' => count($privateIds),
+                    'link' => sprintf('<a href="%s">', htmlspecialchars($urlHelper('admin/default', ['controller' => 'item'], ['query' => ['id' => implode(',', $privateIds)]]))),
+                    'link_end' => '</a>',
+                ]
+            );
+            $message->setEscapeHtml(false);
+            $messenger->addWarning($message);
+        }
+    }
+
+    public function handleEasyAdminJobsForm(Event $event): void
+    {
+        $connection = $this->getServiceLocator()->get('Omeka\Connection');
+        if (!\Contribute\Job\ConvertCollecting::hasCollectingTables($connection)) {
+            return;
+        }
+
+        /**
+         * @var \EasyAdmin\Form\CheckAndFixForm $form
+         * @var \Laminas\Form\Element\Radio $process
+         */
+        $form = $event->getTarget();
+        $fieldset = $form->get('module_tasks');
+        $process = $fieldset->get('process');
+        $valueOptions = $process->getValueOptions();
+        $valueOptions['contribute_convert_collecting'] = 'Contribute: Convert the forms and the submissions of the module Collecting'; // @translate
+        $process->setValueOptions($valueOptions);
+
+        if (method_exists($form, 'addTaskSubjects')) {
+            $form->addTaskSubjects([
+                'contribute_convert_collecting' => [
+                    'name' => 'Contribute: Conversion from Collecting', // @translate
+                    'description' => 'Convert each distinct form of the module Collecting into a resource template and each submission into a validated contribution. The items and their visibility are kept.', // @translate
+                    'actions' => [
+                        'contribute_convert_collecting' => 'Convert', // @translate
+                    ],
+                ],
+            ]);
+        }
+    }
+
+    public function handleEasyAdminJobs(Event $event): void
+    {
+        if ($event->getParam('process') === 'contribute_convert_collecting') {
+            $event->setParam('job', \Contribute\Job\ConvertCollecting::class);
+            $event->setParam('args', []);
+        }
     }
 
     /**
