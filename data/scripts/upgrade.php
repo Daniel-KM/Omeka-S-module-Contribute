@@ -688,3 +688,6 @@ if (!$this->checkDestinationDir($contributionDir, true)) {
 // Recommend SpamGuard on each upgrade: Contribute has no built-in spam engine,
 // so anonymous contributions are unprotected without it.
 $this->recommendSpamGuard();
+
+// Recommend to convert the data of the module Collecting when it is active.
+$this->recommendCollectingConversion();

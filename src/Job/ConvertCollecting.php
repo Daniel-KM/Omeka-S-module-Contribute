@@ -79,11 +79,13 @@ class ConvertCollecting extends AbstractJob
         $privateIds = static::privateItemIdsNotReviewed($this->connection);
         if ($privateIds) {
             $urlHelper = $services->get('ViewHelperManager')->get('url');
+            // The module Log displays the anchor of the context as a link.
             $this->logger->notice(
-                'These {count} items submitted via Collecting are private and not reviewed. Check them and make them public if needed: {url}', // @translate
+                'The items submitted via Collecting are kept private. Check the {count} items not reviewed and make them public if needed: {link}items{link_end}.', // @translate
                 [
                     'count' => count($privateIds),
-                    'url' => $urlHelper('admin/default', ['controller' => 'item'], ['query' => ['id' => implode(',', $privateIds)], 'force_canonical' => true]),
+                    'link' => sprintf('<a href="%s">', htmlspecialchars($urlHelper('admin/default', ['controller' => 'item'], ['query' => ['id' => implode(',', $privateIds)]]))),
+                    'link_end' => '</a>',
                 ]
             );
         }

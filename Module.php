@@ -139,6 +139,55 @@ class Module extends AbstractModule
         $this->mergeMainAndTemplateSettings();
 
         $this->recommendSpamGuard();
+
+        $this->recommendCollectingConversion();
+    }
+
+    /**
+     * Recommend to convert the data of the module Collecting when it is active.
+     *
+     * Nothing is displayed when all the submissions are already converted.
+     */
+    public function recommendCollectingConversion(): void
+    {
+        $services = $this->getServiceLocator();
+
+        $collecting = $services->get('Omeka\ModuleManager')->getModule('Collecting');
+        if (!$collecting || $collecting->getState() !== \Omeka\Module\Manager::STATE_ACTIVE) {
+            return;
+        }
+
+        // The classes of the module may not be loaded during install or upgrade,
+        // so the tables are checked here.
+        $connection = $services->get('Omeka\Connection');
+        $tables = $connection->executeQuery('SHOW TABLES LIKE "collecting\_item"')->fetchFirstColumn();
+        if (!$tables) {
+            return;
+        }
+
+        $sql = <<<'SQL'
+            SELECT COUNT(*)
+            FROM `collecting_item`
+            WHERE NOT EXISTS (
+                SELECT 1 FROM `contribution` WHERE `contribution`.`resource_id` = `collecting_item`.`item_id`
+            )
+            SQL;
+        $total = (int) $connection->executeQuery($sql)->fetchOne();
+        if (!$total) {
+            return;
+        }
+
+        $urlHelper = $services->get('ViewHelperManager')->get('url');
+        $message = new PsrMessage(
+            'The module Collecting is active: its forms and its {total} submissions can be converted into resource templates and contributions, via the {link}main settings{link_end} or via the module Easy Admin.', // @translate
+            [
+                'total' => $total,
+                'link' => sprintf('<a href="%s">', htmlspecialchars($urlHelper('admin/default', ['controller' => 'setting'], ['fragment' => 'contribute_convert_collecting']))),
+                'link_end' => '</a>',
+            ]
+        );
+        $message->setEscapeHtml(false);
+        $services->get('ControllerPluginManager')->get('messenger')->addNotice($message);
     }
 
     /**
