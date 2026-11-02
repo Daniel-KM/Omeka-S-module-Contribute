@@ -66,6 +66,27 @@ class ConvertCollecting extends AbstractJob
             return;
         }
 
+        // Two conversions at the same time would create the same templates.
+        $sql = <<<'SQL'
+            SELECT `id`
+            FROM `job`
+            WHERE `class` = :class
+                AND `status` IN ("starting", "in_progress", "stopping")
+                AND `id` < :id
+            ORDER BY `id` ASC
+            LIMIT 1
+            SQL;
+        $runningJobId = (int) $this->connection
+            ->executeQuery($sql, ['class' => self::class, 'id' => $this->job->getId()])
+            ->fetchOne();
+        if ($runningJobId) {
+            $this->logger->warn(
+                'A conversion of the module Collecting is already running (job #{job_id}).', // @translate
+                ['job_id' => $runningJobId]
+            );
+            return;
+        }
+
         // The settings are converted first, so they are merged with the
         // templates when they are saved.
         $this->convertSettings();

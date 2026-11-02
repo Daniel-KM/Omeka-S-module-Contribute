@@ -639,9 +639,42 @@ class Module extends AbstractModule
 
     protected function dispatchConvertCollecting(): void
     {
+        // The event of the settings form may be triggered twice by request.
+        static $isDispatched = false;
+        if ($isDispatched) {
+            return;
+        }
+        $isDispatched = true;
+
         $services = $this->getServiceLocator();
         $urlHelper = $services->get('ViewHelperManager')->get('url');
         $messenger = $services->get('ControllerPluginManager')->get('messenger');
+
+        // Two conversions at the same time would create the same templates.
+        $sql = <<<'SQL'
+            SELECT `id`
+            FROM `job`
+            WHERE `class` = :class
+                AND `status` IN ("starting", "in_progress", "stopping")
+            ORDER BY `id` ASC
+            LIMIT 1
+            SQL;
+        $runningJobId = (int) $services->get('Omeka\Connection')
+            ->executeQuery($sql, ['class' => \Contribute\Job\ConvertCollecting::class])
+            ->fetchOne();
+        if ($runningJobId) {
+            $message = new PsrMessage(
+                'A conversion of the module Collecting is already running (job {link_job}#{job_id}{link_end}).', // @translate
+                [
+                    'link_job' => sprintf('<a href="%s">', htmlspecialchars($urlHelper('admin/id', ['controller' => 'job', 'id' => $runningJobId]))),
+                    'job_id' => $runningJobId,
+                    'link_end' => '</a>',
+                ]
+            );
+            $message->setEscapeHtml(false);
+            $messenger->addWarning($message);
+            return;
+        }
 
         $job = $services->get(\Omeka\Job\Dispatcher::class)
             ->dispatch(\Contribute\Job\ConvertCollecting::class);
