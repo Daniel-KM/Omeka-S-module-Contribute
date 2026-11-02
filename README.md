@@ -102,6 +102,13 @@ templates used for contribution.
   allow only one value, set the maximum number of values to 1.
 - To allow to contribute a file, you should define a template for files and set
   it in the parameters of the main template.
+- The name and the email of a contributor without account nor token can be
+  hidden, optional or required, globally or by template. By default, the email
+  is required and the name is optional. The email is used to contact the
+  contributor and is checked by the module SpamGuard.
+- The acceptation of the conditions (step and message) can be set globally or
+  by template. When there is only one template available for the user, its
+  settings are used for the first step too.
 - If the contribute mode requires token:
   - Create one or more tokens for the resources you want to edit via the link in
     the sidebar of a resource or the bulk process dropdown at the top of the
@@ -148,6 +155,55 @@ admin, and the requested file must belong to the contribution.
 
 **This protection is for Apache only.** With Nginx, add an equivalent rule in
 the config of the server: the module cannot write it.
+
+The files that are no more attached to a contribution are not removed, but moved
+to `files/contribution_trash`, protected the same way, and purged after 30 days.
+
+The upgrade to version 3.4.39 runs a background job that restores the files of
+the pending contributions and moves the orphan files of the directory
+`files/original` to `files/contribution_trash/files`, with the same tree than
+`files/`, so they can be restored by a simple move: nothing proves that an
+orphan file comes from a contribution. These files are never purged
+automatically: check and remove them manually.
+
+### Conversion from module Collecting
+
+The forms and the submissions of the module [Collecting] can be converted, via
+a checkbox in the main settings or via the task of module [Easy Admin]. The
+option is displayed only when the tables of Collecting exist, even if the
+module is inactive. It is recommended to upgrade Collecting to version 1.13.0
+or later first.
+
+- Each distinct form becomes a contributive resource template, with the
+  properties, the labels, the requirements and the data types of the prompts.
+  The identical forms, for example the same form for each site, share one
+  template. When a form has a file, the template "Contribution File" is used
+  for the files.
+- Each submission becomes a validated contribution attached to the existing
+  item, with the values of the item, the name and the email of the depositor
+  and the date of the submission.
+- The items are not modified: the private items stay private. The list of the
+  private items not reviewed is displayed and logged with a link, so they can
+  be checked and made public if needed.
+- The main settings of Contribute that are empty are filled with the site
+  settings of Collecting: the modes (open, or limited to the roles of
+  Collecting), the emails to notify and the message displayed after a
+  submission.
+- The page blocks of Collecting are replaced by the block "Contribute: Add
+  link", that links to the form of the converted template.
+
+The conversion can be run again: the converted forms reuse their template, the
+items that have already a contribution are skipped and the settings already
+filled are kept. The supplementary inputs, that are not stored in the item, the
+item set and the anonymity of the forms are not converted. At the end, check
+the main settings, the converted templates and the pages before uninstalling
+the module Collecting.
+
+### Page block
+
+The page block "Contribute: Add link" displays a link to the form to add a
+contribution, for a specific template or for any contributive one. A visitor
+who cannot contribute gets a link to log in.
 
 ### Thesaurus
 
@@ -249,12 +305,13 @@ the digital archiving of student works ([Dante]) of the [Université de Toulouse
 [Advanced Resource Template]: https://gitlab.com/Daniel-KM/Omeka-S-module-AdvancedResourceTemplate
 [Blocks Disposition]: https://gitlab.com/Daniel-KM/Omeka-S-module-BlocksDisposition
 [Common]: https://gitlab.com/Daniel-KM/Omeka-S-module-Common
+[Easy Admin]: https://gitlab.com/Daniel-KM/Omeka-S-module-EasyAdmin
 [Guest]: https://gitlab.com/Daniel-KM/Omeka-S-module-Guest
 [SpamGuard]: https://gitlab.com/Daniel-KM/Omeka-S-module-SpamGuard
 [Thesaurus]: https://gitlab.com/Daniel-KM/Omeka-S-module-Thesaurus
 [Contribute.zip]: https://gitlab.com/Daniel-KM/Omeka-S-module-Contribute/-/releases
 [installing a module]: https://omeka.org/s/docs/user-manual/modules/#installing-modules
-[module issues]: https://gitlab.com/Daniel-KM/Omeka-S-module-Contribute/-/issues
+[module issues]: https://gitlab.com/Daniel-KM/Omeka-S-module-Contribute/-/work_items
 [CeCILL v2.1]: https://www.cecill.info/licences/Licence_CeCILL_V2.1-en.html
 [GNU/GPL]: https://www.gnu.org/licenses/gpl-3.0.html
 [FSF]: https://www.fsf.org
