@@ -20,6 +20,7 @@ class ContributionAdapter extends AbstractEntityAdapter
         'resource' => 'resource',
         'owner' => 'owner',
         'email' => 'email',
+        'name' => 'name',
         'patch' => 'patch',
         'submitted' => 'submitted',
         'undertaken' => 'undertaken',
@@ -34,6 +35,7 @@ class ContributionAdapter extends AbstractEntityAdapter
         'resource' => 'resource',
         'owner' => 'owner',
         'email' => 'email',
+        'name' => 'name',
         'patch' => 'patch',
         'submitted' => 'submitted',
         'undertaken' => 'undertaken',
@@ -109,6 +111,13 @@ class ContributionAdapter extends AbstractEntityAdapter
             $qb->andWhere($expr->eq(
                 'omeka_root.email',
                 $this->createNamedParameter($qb, $query['email'])
+            ));
+        }
+
+        if (isset($query['name']) && $query['name'] !== '') {
+            $qb->andWhere($expr->eq(
+                'omeka_root.name',
+                $this->createNamedParameter($qb, $query['name'])
             ));
         }
 
@@ -368,7 +377,7 @@ class ContributionAdapter extends AbstractEntityAdapter
         $knownKeys = [
             'id', 'ids', 'page', 'per_page', 'limit', 'offset',
             'sort_by', 'sort_order', 'search', 'return_scalar',
-            'resource_id', 'owner_id', 'email', 'patch', 'submitted',
+            'resource_id', 'owner_id', 'email', 'name', 'patch', 'submitted',
             'undertaken', 'validated', 'token_id', 'created', 'modified',
             'resource_template_id', 'resource_class_id', 'property', 'fulltext_search',
         ];
@@ -412,6 +421,7 @@ class ContributionAdapter extends AbstractEntityAdapter
                 ? null
                 : $entityManager->find(\Contribute\Entity\Token::class, $data['o-module-contribute:token']['o:id']);
             $email = empty($data['o:email']) ? null : $data['o:email'];
+            $name = $this->cleanName($data['o:name'] ?? null);
             $isPatch = !empty($resource);
             $submitted = !empty($data['o-module-contribute:submitted']);
             $undertaken = !empty($data['o-module-contribute:undertaken']);
@@ -424,6 +434,7 @@ class ContributionAdapter extends AbstractEntityAdapter
                 ->setResource($resource)
                 ->setToken($token)
                 ->setEmail($email)
+                ->setName($name)
                 ->setPatch($isPatch)
                 ->setSubmitted($submitted)
                 ->setUndertaken($undertaken)
@@ -438,6 +449,10 @@ class ContributionAdapter extends AbstractEntityAdapter
                     $entity
                         ->setResource($resource);
                 }
+            }
+            if ($this->shouldHydrate($request, 'o:name', $data)) {
+                $entity
+                    ->setName($this->cleanName($data['o:name'] ?? null));
             }
             // "patch" is an historical data that cannot be updated.
             if ($this->shouldHydrate($request, 'o-module-contribute:submitted', $data)) {
@@ -466,6 +481,15 @@ class ContributionAdapter extends AbstractEntityAdapter
         }
 
         $this->updateTimestamps($request, $entity);
+    }
+
+    /**
+     * Clean the name of the contributor, limited to the size of the column.
+     */
+    protected function cleanName($name): ?string
+    {
+        $name = is_scalar($name) ? trim(strip_tags((string) $name)) : '';
+        return $name === '' ? null : mb_substr($name, 0, 190);
     }
 
     /**

@@ -70,6 +70,9 @@ $editRight = $resource->userIsAllowed('update');
                 <?php /*
                 <span class="contribution-id">#<?= $contribution->id() ?></span>
                 */ ?>
+                <?php if ($name = $contribution->name()): ?>
+                    <span class="contribution-name"><?= $escape($name) ?></span>
+                <?php endif; ?>
                 <?php if ($email = $contribution->email()): ?>
                     <span class="contribution-email"><?= $hyperlink($email, 'mailto:' . $email) ?></span>
                 <?php endif; ?>

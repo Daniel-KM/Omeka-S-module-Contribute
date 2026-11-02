@@ -64,6 +64,7 @@ class ContributionRepresentation extends AbstractEntityRepresentation
             'o:resource' => $contributionResource ? $contributionResource->getReference()->jsonSerialize() : null,
             'o:owner' => $owner ? $owner->getReference()->jsonSerialize() : null,
             'o:email' => $owner ? null : $this->email(),
+            'o:name' => $owner ? null : $this->name(),
             'o-module-contribute:patch' => $this->isPatch(),
             'o-module-contribute:submitted' => $this->isSubmitted(),
             'o-module-contribute:undertaken' => $this->isUndertaken(),
@@ -121,6 +122,11 @@ class ContributionRepresentation extends AbstractEntityRepresentation
     public function email(): ?string
     {
         return $this->resource->getEmail();
+    }
+
+    public function name(): ?string
+    {
+        return $this->resource->getName();
     }
 
     public function isPatch(): bool

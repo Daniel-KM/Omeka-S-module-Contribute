@@ -105,6 +105,18 @@ class Contribution extends AbstractEntity
     protected $email;
 
     /**
+     * The name of the contributor, in particular when there is no owner.
+     *
+     * @var string
+     * @Column(
+     *     type="string",
+     *     length=190,
+     *     nullable=true
+     * )
+     */
+    protected $name;
+
+    /**
      * @var bool
      *
      * @Column(
@@ -256,6 +268,17 @@ class Contribution extends AbstractEntity
     public function getEmail(): ?string
     {
         return $this->email;
+    }
+
+    public function setName(?string $name): self
+    {
+        $this->name = $name;
+        return $this;
+    }
+
+    public function getName(): ?string
+    {
+        return $this->name;
     }
 
     public function setPatch($isPatch): self

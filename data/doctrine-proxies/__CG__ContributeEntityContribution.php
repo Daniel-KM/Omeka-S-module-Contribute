@@ -67,10 +67,10 @@ class Contribution extends \Contribute\Entity\Contribution implements \Doctrine\
     public function __sleep()
     {
         if ($this->__isInitialized__) {
-            return ['__isInitialized__', 'id', 'resource', 'owner', 'email', 'patch', 'submitted', 'undertaken', 'validated', 'proposal', 'token', 'created', 'modified'];
+            return ['__isInitialized__', 'id', 'resource', 'owner', 'email', 'name', 'patch', 'submitted', 'undertaken', 'validated', 'proposal', 'token', 'files', 'created', 'modified'];
         }
 
-        return ['__isInitialized__', 'id', 'resource', 'owner', 'email', 'patch', 'submitted', 'undertaken', 'validated', 'proposal', 'token', 'created', 'modified'];
+        return ['__isInitialized__', 'id', 'resource', 'owner', 'email', 'name', 'patch', 'submitted', 'undertaken', 'validated', 'proposal', 'token', 'files', 'created', 'modified'];
     }
 
     /**
@@ -133,7 +133,7 @@ class Contribution extends \Contribute\Entity\Contribution implements \Doctrine\
      * {@inheritDoc}
      * @internal generated method: use only when explicitly handling proxy specific loading logic
      */
-    public function __setInitializer(\Closure $initializer = null): void
+    public function __setInitializer(?\Closure $initializer = null): void
     {
         $this->__initializer__ = $initializer;
     }
@@ -151,7 +151,7 @@ class Contribution extends \Contribute\Entity\Contribution implements \Doctrine\
      * {@inheritDoc}
      * @internal generated method: use only when explicitly handling proxy specific loading logic
      */
-    public function __setCloner(\Closure $cloner = null): void
+    public function __setCloner(?\Closure $cloner = null): void
     {
         $this->__cloner__ = $cloner;
     }
@@ -190,6 +190,17 @@ class Contribution extends \Contribute\Entity\Contribution implements \Doctrine\
         $this->__initializer__ && $this->__initializer__->__invoke($this, 'getId', []);
 
         return parent::getId();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getFiles(): \Doctrine\Common\Collections\Collection
+    {
+
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getFiles', []);
+
+        return parent::getFiles();
     }
 
     /**
@@ -256,6 +267,28 @@ class Contribution extends \Contribute\Entity\Contribution implements \Doctrine\
         $this->__initializer__ && $this->__initializer__->__invoke($this, 'getEmail', []);
 
         return parent::getEmail();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function setName(?string $name): \Contribute\Entity\Contribution
+    {
+
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'setName', [$name]);
+
+        return parent::setName($name);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getName(): ?string
+    {
+
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getName', []);
+
+        return parent::getName();
     }
 
     /**

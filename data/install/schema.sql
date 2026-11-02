@@ -4,6 +4,7 @@ CREATE TABLE `contribution` (
     `owner_id` INT DEFAULT NULL,
     `token_id` INT DEFAULT NULL,
     `email` VARCHAR(190) DEFAULT NULL,
+    `name` VARCHAR(190) DEFAULT NULL,
     `patch` TINYINT(1) DEFAULT 0 NOT NULL,
     `submitted` TINYINT(1) DEFAULT 0 NOT NULL,
     `undertaken` TINYINT(1) DEFAULT 0 NOT NULL,

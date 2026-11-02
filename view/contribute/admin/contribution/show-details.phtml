@@ -25,7 +25,9 @@ $translate = $plugins->get('translate');
         if ($owner = $resource->owner()) {
             $ownerText = $this->hyperlink($owner->name(), $this->url('admin/id', ['controller' => 'user', 'action' => 'show', 'id' => $owner->id()]));
         } else {
-            $ownerText = $resource->email() ?: $translate('[no owner]');
+            $name = $resource->name();
+            $email = $resource->email();
+            $ownerText = $escape($name && $email ? sprintf('%s (%s)', $name, $email) : ($name ?: $email ?: $translate('[no owner]')));
         }
         ?>
         <div class="value"><?= $ownerText ?></div>

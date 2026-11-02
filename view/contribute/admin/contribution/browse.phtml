@@ -108,7 +108,9 @@ $userIsAllowedToCreateResource = $this->userIsAllowed(\Omeka\Api\Adapter\ItemAda
             if ($owner) {
                 $ownerText = $hyperlink($owner->name(), $url('admin/id', ['controller' => 'user', 'action' => 'show', 'id' => $owner->id()]));
             } else {
-                $ownerText = $contribution->email() ?: $translate('[no owner]');
+                $name = $contribution->name();
+                $email = $contribution->email();
+                $ownerText = $escape($name && $email ? sprintf('%s (%s)', $name, $email) : ($name ?: $email ?: $translate('[no owner]')));
             }
             ?>
             <tr class="contribution<?= in_array($contribution->id(), $contributionsMissingFiles) ? ' warning' : '' ?>" data-id="<?= $contribution->id() ?>">

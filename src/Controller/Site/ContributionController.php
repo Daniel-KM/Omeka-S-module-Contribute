@@ -1261,7 +1261,7 @@ class ContributionController extends AbstractActionController
         if ($contribution) {
             $replace['{resource_id}'] = $contribution->id();
             $owner = $contribution->owner();
-            $replace['{user_name}'] = $owner ? $owner->name() : $this->translate('[Anonymous]'); // @translate
+            $replace['{user_name}'] = $owner ? $owner->name() : ($contribution->name() ?: $this->translate('[Anonymous]')); // @translate
             $replace['{user_id}'] = $owner ? $owner->id() : 0;
             $replace['{user_email}'] = $contribution->email();
             // Like module Contact Us.
