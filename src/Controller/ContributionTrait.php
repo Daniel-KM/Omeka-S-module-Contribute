@@ -266,7 +266,7 @@ trait ContributionTrait
         if ($val !== null && $val !== '' && $val !== []) {
             return $val;
         } elseif ($includeConfig) {
-            $contributeConfig = dirname(__DIR__, 2) . '/config/module.config.php';
+            $contributeConfig = include dirname(__DIR__, 2) . '/config/module.config.php';
             return $contributeConfig['contribute']['settings'][$key] ?? null;
         } else {
             return $val;
