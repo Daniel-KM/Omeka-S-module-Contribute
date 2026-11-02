@@ -337,6 +337,8 @@ class ContributionController extends AbstractActionController
         $step = $params->fromPost('step');
 
         // Second step: fill the template and create a contribution, even partial.
+        $contributorFields = $this->contributorFields($resourceTemplate, $user, $token);
+        $contributorValues = [];
         $hasError = false;
         if ($this->getRequest()->isPost() && $step !== 'template') {
             $post = $params->fromPost();
@@ -351,11 +353,12 @@ class ContributionController extends AbstractActionController
                 );
                 return $this->redirect()->toUrl($this->getRequest()->getRequestUri());
             }
+            $contributorValues = $this->contributorValues($contributorFields, $post);
             // TODO There is no check currently (html form), except the csrf.
-            if ($form->isValid()) {
+            if ($form->isValid() && $this->contributorIsValid($contributorFields, $contributorValues)) {
                 // TODO There is no validation by the form, except csrf, since elements are added through views. So use form (but includes non-updatable values, etc.).
                 // $data = $form->getData();
-                $data = array_diff_key($post, ['csrf' => null, 'edit-resource-submit' => null]);
+                $data = array_diff_key($post, ['csrf' => null, 'edit-resource-submit' => null, 'contributor' => null]);
                 $data = $this->checkAndIncludeFileData($data);
                 // To simplify process, a direct submission is made with a
                 // create then an update.
@@ -370,7 +373,8 @@ class ContributionController extends AbstractActionController
                             'o:resource' => null,
                             'o:owner' => $user ? ['o:id' => $user->getId()] : null,
                             'o-module-contribute:token' => $token ? ['o:id' => $token->id()] : null,
-                            'o:email' => $token ? $token->email() : ($user ? $user->getEmail() : null),
+                            'o:email' => $token ? $token->email() : ($user ? $user->getEmail() : ($contributorValues['email'] ?? null)),
+                            'o:name' => $contributorValues['name'] ?? null,
                             'o-module-contribute:patch' => false,
                             'o-module-contribute:submitted' => false,
                             'o-module-contribute:undertaken' => false,
@@ -472,6 +476,8 @@ class ContributionController extends AbstractActionController
             'space' => $space,
             'acceptStep' => $acceptStep,
             'acceptMessage' => $acceptMessage,
+            'contributorFields' => $contributorFields,
+            'contributorValues' => $contributorValues,
         ]);
         return $view
             ->setTemplate($space === 'guest'
@@ -659,6 +665,9 @@ class ContributionController extends AbstractActionController
 
         // There is no step for edition: the resource template is always set.
 
+        // Only a new correction of a resource asks the contributor.
+        $contributorFields = empty($contribution) ? $this->contributorFields($resourceTemplate, $user, $token ?? null) : [];
+        $contributorValues = [];
         $hasError = false;
         if ($this->getRequest()->isPost()) {
             $post = $params->fromPost();
@@ -673,10 +682,11 @@ class ContributionController extends AbstractActionController
                 );
                 return $this->redirect()->toUrl($this->getRequest()->getRequestUri());
             }
+            $contributorValues = $this->contributorValues($contributorFields, $post);
             // TODO There is no check currently (html form), except the csrf.
-            if ($isModeWrite && $form->isValid()) {
+            if ($isModeWrite && $form->isValid() && $this->contributorIsValid($contributorFields, $contributorValues)) {
                 // $data = $form->getData();
-                $data = array_diff_key($post, ['csrf' => null, 'edit-resource-submit' => null]);
+                $data = array_diff_key($post, ['csrf' => null, 'edit-resource-submit' => null, 'contributor' => null]);
                 $data = $this->checkAndIncludeFileData($data);
                 if (empty($data['has_error'])) {
                     $proposal = $this->prepareProposal($data, $resource);
@@ -689,7 +699,8 @@ class ContributionController extends AbstractActionController
                                 'o:resource' => $resourceId ? ['o:id' => $resourceId] : null,
                                 'o:owner' => $user ? ['o:id' => $user->getId()] : null,
                                 'o-module-contribute:token' => $token ? ['o:id' => $token->id()] : null,
-                                'o:email' => $token ? $token->email() : ($user ? $user->getEmail() : null),
+                                'o:email' => $token ? $token->email() : ($user ? $user->getEmail() : ($contributorValues['email'] ?? null)),
+                                'o:name' => $contributorValues['name'] ?? null,
                                 // Here, it's always a patch, else use "add".
                                 'o-module-contribute:patch' => true,
                                 // A patch is always a submission.
@@ -799,6 +810,8 @@ class ContributionController extends AbstractActionController
             'action' => 'edit',
             'mode' => $mode,
             'space' => $space,
+            'contributorFields' => $contributorFields,
+            'contributorValues' => $contributorValues,
         ]);
         return $view
             ->setTemplate($space === 'guest'
@@ -1107,11 +1120,72 @@ class ContributionController extends AbstractActionController
                 $texts[] = $value;
             }
         });
+        $email = $post['contributor']['email'] ?? null;
         return [
             'ip' => (new RemoteAddress())->getIpAddress(),
             'userAgent' => (string) $this->getRequest()->getServer('HTTP_USER_AGENT', ''),
+            'email' => is_string($email) && trim($email) !== '' ? trim($email) : null,
             'body' => implode("\n", $texts),
         ];
+    }
+
+    /**
+     * Get the fields to ask to a contributor without account nor token.
+     *
+     * @return array Requirement ("optional" or "required") by field ("name" or
+     * "email"). Hidden fields are not included.
+     */
+    protected function contributorFields(?ResourceTemplateRepresentation $resourceTemplate, $user, $token): array
+    {
+        if ($user || $token) {
+            return [];
+        }
+        $result = [];
+        foreach (['name' => 'contribute_anonymous_name', 'email' => 'contribute_anonymous_email'] as $field => $key) {
+            $requirement = $resourceTemplate
+                ? $this->settingTemplateOrMainOrConfig($resourceTemplate, $key)
+                : $this->settings()->get($key);
+            if (in_array($requirement, ['optional', 'required'], true)) {
+                $result[$field] = $requirement;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * Get the cleaned name and email posted by a contributor.
+     */
+    protected function contributorValues(array $contributorFields, array $post): array
+    {
+        $values = [];
+        foreach (array_keys($contributorFields) as $field) {
+            $value = $post['contributor'][$field] ?? '';
+            $value = is_string($value) ? trim(strip_tags($value)) : '';
+            $values[$field] = $value === '' ? null : mb_substr($value, 0, 190);
+        }
+        return $values;
+    }
+
+    /**
+     * Check the name and email of a contributor and add a message on error.
+     */
+    protected function contributorIsValid(array $contributorFields, array $contributorValues): bool
+    {
+        $isValid = true;
+        if (($contributorFields['name'] ?? null) === 'required' && empty($contributorValues['name'])) {
+            $this->messenger()->addError('Your name is required.'); // @translate
+            $isValid = false;
+        }
+        if (empty($contributorValues['email'])) {
+            if (($contributorFields['email'] ?? null) === 'required') {
+                $this->messenger()->addError('Your email is required.'); // @translate
+                $isValid = false;
+            }
+        } elseif (!(new \Laminas\Validator\EmailAddress())->isValid($contributorValues['email'])) {
+            $this->messenger()->addError('Your email is not valid.'); // @translate
+            $isValid = false;
+        }
+        return $isValid;
     }
 
     protected function notifyContribution(ContributionRepresentation $contribution, string $action = 'update'): self

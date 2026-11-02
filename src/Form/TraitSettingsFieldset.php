@@ -138,6 +138,45 @@ trait TraitSettingsFieldset
             ])
 
             ->add([
+                'name' => 'contribute_anonymous_name',
+                'type' => CommonElement\OptionalRadio::class,
+                'options' => [
+                    'element_group' => 'contribution',
+                    'label' => 'Name of the contributor without account nor token', // @translate
+                    'value_options' => [
+                        'hidden' => 'Hidden', // @translate
+                        'optional' => 'Optional', // @translate
+                        'required' => 'Required', // @translate
+                    ],
+                ],
+                'attributes' => [
+                    'id' => 'contribute_anonymous_name',
+                    'data-setting-key' => 'contribute_anonymous_name',
+                    'value' => 'optional',
+                ],
+            ])
+
+            ->add([
+                'name' => 'contribute_anonymous_email',
+                'type' => CommonElement\OptionalRadio::class,
+                'options' => [
+                    'element_group' => 'contribution',
+                    'label' => 'Email of the contributor without account nor token', // @translate
+                    'info' => 'The email is checked by the module SpamGuard, when it is enabled.', // @translate
+                    'value_options' => [
+                        'hidden' => 'Hidden', // @translate
+                        'optional' => 'Optional', // @translate
+                        'required' => 'Required', // @translate
+                    ],
+                ],
+                'attributes' => [
+                    'id' => 'contribute_anonymous_email',
+                    'data-setting-key' => 'contribute_anonymous_email',
+                    'value' => 'required',
+                ],
+            ])
+
+            ->add([
                 'name' => 'contribute_sender_email',
                 'type' => CommonElement\OptionalEmail::class,
                 'options' => [

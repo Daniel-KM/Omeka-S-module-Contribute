@@ -14,6 +14,9 @@
  * @var string $action "add" or "edit" or "show"
  * @var string $mode "read" (for template select or for show readonly form before submit) or "write"
  * @var string $space "default" or "guest"
+ * @var array $contributorFields Requirement ("optional" or "required") of the
+ *   name and the email of a contributor without account nor token.
+ * @var array $contributorValues
  *
  * @var string $submitLabel
  * @var string $cancelLabel
@@ -254,6 +257,26 @@ $disabled = $mode === 'read' ? ' disabled="disabled"' : '';
         $vars->offsetSet('fieldsMedia', $fieldsMedia);
         ?>
         <?php endif; // End template media. ?>
+
+        <?php if ($mode !== 'read' && !empty($contributorFields)): ?>
+        <fieldset class="contribute-contributor">
+            <legend><?= $escape($translate('Contributor')) ?></legend>
+            <?php foreach ([
+                'name' => ['label' => $translate('Your name'), 'type' => 'text', 'autocomplete' => 'name'],
+                'email' => ['label' => $translate('Your email'), 'type' => 'email', 'autocomplete' => 'email'],
+            ] as $field => $input):
+                if (empty($contributorFields[$field])) continue;
+                $isRequired = $contributorFields[$field] === 'required';
+            ?>
+            <div class="property contributor-<?= $field ?>">
+                <label for="contributor-<?= $field ?>"><?= $escape($input['label']) ?><?= $isRequired ? ' <span class="required" aria-hidden="true">*</span>' : '' ?></label>
+                <div class="value">
+                    <input type="<?= $input['type'] ?>" id="contributor-<?= $field ?>" name="contributor[<?= $field ?>]" class="form-control input-value" maxlength="190" autocomplete="<?= $input['autocomplete'] ?>" value="<?= $escapeAttr($contributorValues[$field] ?? '') ?>"<?= $isRequired ? ' required="required"' : '' ?>/>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </fieldset>
+        <?php endif; ?>
 
         <?= $formElement($form->get('template')) ?>
         <?php // These values are designed to be customized for complex workflow, or used with submit or any button. ?>

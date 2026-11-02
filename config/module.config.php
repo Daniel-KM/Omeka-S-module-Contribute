@@ -296,6 +296,8 @@ return [
             // Days.
             'contribute_token_duration' => 30,
             'contribute_allow_edit_until' => 'undertaking',
+            'contribute_anonymous_name' => 'optional',
+            'contribute_anonymous_email' => 'required',
             'contribute_sender_email' => '',
             'contribute_sender_name' => '',
             'contribute_notify_recipients' => [],

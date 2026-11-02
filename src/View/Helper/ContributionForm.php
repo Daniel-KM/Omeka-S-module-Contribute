@@ -40,6 +40,8 @@ class ContributionForm extends AbstractHelper
             'action' => null,
             'mode' => null,
             'space' => null,
+            'contributorFields' => [],
+            'contributorValues' => [],
             'submitLabel' => $this->view->translate('Submit'),
             'cancelLabel' => $this->view->translate('Cancel'),
             'isMainForm' => true,

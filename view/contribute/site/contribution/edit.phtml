@@ -62,6 +62,8 @@ $mapLabels = [
             'action' => $action,
             'mode' => $mode,
             'space' => $space,
+            'contributorFields' => $contributorFields ?? [],
+            'contributorValues' => $contributorValues ?? [],
             'submitLabel' => $action === 'add'
                 && (
                     $resourceTemplate && $resourceTemplate->dataValue('contribute_template_contributable') === 'specific'
