@@ -673,6 +673,10 @@ class Module extends AbstractModule
             $message->setEscapeHtml(false);
             $messenger->addWarning($message);
         }
+
+        $messenger->addNotice(new PsrMessage(
+            'When the conversion is ended, check the configuration of the module Contribute in the main settings and in the converted resource templates, then the pages with a contribution block, before uninstalling the module Collecting.' // @translate
+        ));
     }
 
     public function handleEasyAdminJobsForm(Event $event): void

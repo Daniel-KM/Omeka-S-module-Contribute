@@ -66,6 +66,10 @@ class ConvertCollecting extends AbstractJob
             return;
         }
 
+        // The settings are converted first, so they are merged with the
+        // templates when they are saved.
+        $this->convertSettings();
+
         $templateIdsByForm = $this->convertForms();
         if (!$templateIdsByForm) {
             $this->logger->warn(
@@ -76,9 +80,11 @@ class ConvertCollecting extends AbstractJob
 
         $this->convertSubmissions($templateIdsByForm);
 
+        $this->convertPageBlocks($templateIdsByForm);
+
+        $urlHelper = $services->get('ViewHelperManager')->get('url');
         $privateIds = static::privateItemIdsNotReviewed($this->connection);
         if ($privateIds) {
-            $urlHelper = $services->get('ViewHelperManager')->get('url');
             // The module Log displays the anchor of the context as a link.
             $this->logger->notice(
                 'The items submitted via Collecting are kept private. Check the {count} items not reviewed and make them public if needed: {link}items{link_end}.', // @translate
@@ -91,8 +97,142 @@ class ConvertCollecting extends AbstractJob
         }
 
         $this->logger->notice(
-            'The conversion of the module Collecting ended.' // @translate
+            'The conversion of the module Collecting ended. Check the configuration of the module Contribute in the {link}main settings{link_end} and in the converted resource templates (modes, roles, notifications, messages, item sets), before uninstalling the module Collecting.', // @translate
+            [
+                'link' => sprintf('<a href="%s">', htmlspecialchars($urlHelper('admin/default', ['controller' => 'setting'], ['fragment' => 'contribute']))),
+                'link_end' => '</a>',
+            ]
         );
+    }
+
+    /**
+     * Convert the site settings of Collecting into the main settings.
+     *
+     * Only the empty settings of Contribute are filled. The settings of all
+     * the sites with a form are merged.
+     */
+    protected function convertSettings(): void
+    {
+        $siteIds = $this->connection
+            ->executeQuery('SELECT DISTINCT `site_id` FROM `collecting_form`')
+            ->fetchFirstColumn();
+        if (!$siteIds) {
+            return;
+        }
+
+        $siteSettings = [];
+        $sql = <<<'SQL'
+            SELECT `site_id`, `id`, `value`
+            FROM `site_setting`
+            WHERE `site_id` IN (:site_ids)
+                AND `id` IN ("collecting_roles", "collecting_notify", "collecting_notify_recipients", "collecting_email_notify")
+            SQL;
+        $rows = $this->connection
+            ->executeQuery($sql, ['site_ids' => $siteIds], ['site_ids' => \Doctrine\DBAL\Connection::PARAM_INT_ARRAY])
+            ->fetchAllAssociative();
+        foreach ($rows as $row) {
+            $siteSettings[(int) $row['site_id']][$row['id']] = json_decode((string) $row['value'], true);
+        }
+
+        $settings = $this->getServiceLocator()->get('Omeka\Settings');
+
+        // The roles are a setting of the fork of Collecting: an empty list
+        // means a public collecting.
+        if (!$settings->get('contribute_modes')) {
+            $isOpen = false;
+            $roles = [];
+            foreach ($siteIds as $siteId) {
+                $siteRoles = array_filter((array) ($siteSettings[(int) $siteId]['collecting_roles'] ?? []));
+                if ($siteRoles) {
+                    $roles = array_merge($roles, $siteRoles);
+                } else {
+                    $isOpen = true;
+                }
+            }
+            if ($isOpen) {
+                $settings->set('contribute_modes', ['open']);
+                $this->logger->notice(
+                    'The contributions are open to any visitor, like with Collecting.' // @translate
+                );
+            } else {
+                $roles = array_values(array_unique($roles));
+                $settings->set('contribute_modes', ['user_role']);
+                if (!$settings->get('contribute_filter_user_roles')) {
+                    $settings->set('contribute_filter_user_roles', $roles);
+                }
+                $this->logger->notice(
+                    'The contributions are limited to the roles used with Collecting: {roles}.', // @translate
+                    ['roles' => implode(', ', $roles)]
+                );
+            }
+        }
+
+        if (!$settings->get('contribute_notify_recipients')) {
+            $emails = [];
+            foreach ($siteSettings as $values) {
+                if (!empty($values['collecting_notify'])) {
+                    $emails = array_merge($emails, (array) ($values['collecting_notify_recipients'] ?? []));
+                }
+                // The setting of the upstream module is a string.
+                $emails = array_merge($emails, preg_split('~[\s,;]+~', (string) ($values['collecting_email_notify'] ?? '')));
+            }
+            $emails = array_values(array_unique(array_filter(array_map('trim', $emails), fn ($v) => (bool) filter_var($v, FILTER_VALIDATE_EMAIL))));
+            if ($emails) {
+                $settings->set('contribute_notify_recipients', array_fill_keys($emails, ''));
+                $this->logger->notice(
+                    'The contributions will be notified to {emails}, like with Collecting.', // @translate
+                    ['emails' => implode(', ', $emails)]
+                );
+            }
+        }
+
+        if (!$settings->get('contribute_message_add')) {
+            $text = $this->connection
+                ->executeQuery('SELECT `success_text` FROM `collecting_form` WHERE `success_text` IS NOT NULL AND `success_text` != "" ORDER BY `id` ASC LIMIT 1')
+                ->fetchOne();
+            $text = trim(preg_replace('~\s+~', ' ', html_entity_decode(strip_tags((string) $text), ENT_QUOTES | ENT_HTML5)));
+            if ($text !== '') {
+                $settings->set('contribute_message_add', $text);
+                $this->logger->notice(
+                    'The message displayed after a contribution is the one of Collecting: {message}', // @translate
+                    ['message' => $text]
+                );
+            }
+        }
+    }
+
+    /**
+     * Replace the page blocks of Collecting by a link to the converted form.
+     */
+    protected function convertPageBlocks(array $templateIdsByForm): void
+    {
+        $blocks = $this->connection
+            ->executeQuery('SELECT `id`, `data` FROM `site_page_block` WHERE `layout` = "collecting" ORDER BY `id` ASC')
+            ->fetchAllKeyValue();
+        $count = 0;
+        foreach ($blocks as $blockId => $data) {
+            $data = json_decode((string) $data, true) ?: [];
+            $formIds = array_map('intval', (array) ($data['forms'] ?? []));
+            $templateId = null;
+            foreach ($formIds as $formId) {
+                if (isset($templateIdsByForm[$formId])) {
+                    $templateId = $templateIdsByForm[$formId];
+                    break;
+                }
+            }
+            $this->connection->update(
+                'site_page_block',
+                ['layout' => 'contribute', 'data' => json_encode(['template' => $templateId, 'label' => ''])],
+                ['id' => $blockId]
+            );
+            ++$count;
+        }
+        if ($count) {
+            $this->logger->notice(
+                '{count} page blocks of Collecting were replaced by a link to the contribution form.', // @translate
+                ['count' => $count]
+            );
+        }
     }
 
     public static function hasCollectingTables($connection): bool
