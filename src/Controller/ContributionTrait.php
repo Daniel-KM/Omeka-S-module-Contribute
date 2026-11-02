@@ -106,7 +106,7 @@ trait ContributionTrait
             if ($contributionResource) {
                 // During an update of items, keep existing media in any cases.
                 // TODO Move this check in proposalToResourceData(). Do it for item sets and sites too.
-                // @link https://gitlab.com/Daniel-KM/Omeka-S-module-Contribute/-/issues/3
+                // @link https://gitlab.com/Daniel-KM/Omeka-S-module-Contribute/-/work_items/3
                 if ($resourceName === 'items') {
                     unset(
                         $resourceData['o:media'],

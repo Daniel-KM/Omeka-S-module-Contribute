@@ -254,10 +254,8 @@ return [
         ],
     ],
     'js_translate_strings' => [
-        'Prepare tokens to edit selected', // @translate
-        'Prepare tokens to edit all', // @translate
-        'Go', // @translate
         'Contribute options', // @translate
+        'Contribution', // @translate
         'Editable', // @translate
         'Fillable', // @translate
         'Show', // @translate

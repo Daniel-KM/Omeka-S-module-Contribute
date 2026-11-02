@@ -122,7 +122,7 @@ trait TraitSettingsFieldset
                 'type' => CommonElement\OptionalRadio::class,
                 'options' => [
                     'element_group' => 'contribution',
-                    'label' => 'Allow to edit a contribution', // @transale
+                    'label' => 'Allow to edit a contribution', // @translate
                     'value_options' => [
                         'no' => 'No (directly submitted)', // @translate
                         'submission' => 'Until submission', // @translate
