@@ -139,6 +139,35 @@ class FileLifecycleTest extends AbstractHttpControllerTestCase
     }
 
     /**
+     * The protective ".htaccess" of the directories must be kept by the
+     * cleaning and the purge, even when it is old.
+     */
+    public function testHtaccessIsNeverTrashedNorPurged(): void
+    {
+        $template = $this->createContributiveTemplate('Lifecycle Htaccess Test');
+
+        // Any deletion of a contribution triggers the cleaning and the purge.
+        $filename = 'lifecycle-htaccess-' . uniqid() . '.txt';
+        $this->createTestFile($filename, 'Htaccess');
+        $contribution = $this->createContribution(null, $this->proposalWithFile($template->id(), $filename, 'h.txt'));
+
+        $htaccesses = [
+            $this->basePath() . '/contribution/.htaccess',
+            $this->basePath() . '/contribution_trash/.htaccess',
+        ];
+        foreach ($htaccesses as $htaccess) {
+            $this->assertFileExists($htaccess, 'The directory should be protected');
+            touch($htaccess, time() - 31 * 86400);
+        }
+
+        $this->api()->delete('contributions', $contribution->id());
+
+        foreach ($htaccesses as $htaccess) {
+            $this->assertFileExists($htaccess, 'The protective .htaccess should be kept');
+        }
+    }
+
+    /**
      * A trashed file must not be purged nor trashed while it is attached to a
      * contribution: only the files not attached to a contribution are trashed
      * and purged.

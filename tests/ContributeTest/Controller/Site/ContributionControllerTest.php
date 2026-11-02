@@ -61,6 +61,59 @@ class ContributionControllerTest extends AbstractHttpControllerTestCase
     }
 
     /**
+     * The acceptation of the rights set by the single contributive template is
+     * displayed in the first step, even when the main setting does not require
+     * it.
+     *
+     * Route: /s/{site}/item/add
+     */
+    public function testAddActionUsesAcceptationOfTemplate(): void
+    {
+        $settings = $this->getServiceLocator()->get('Omeka\Settings');
+        $mainStep = $settings->get('contribute_accept_step');
+        $mainModes = $settings->get('contribute_modes');
+        $mainConfig = $settings->get('contribute_config');
+        $settings->set('contribute_accept_step', '');
+        $settings->set('contribute_modes', ['user']);
+
+        // The settings of a specific template are stored in its data and merged
+        // in the main config when it is saved.
+        $propertyId = $this->getServiceLocator()->get('Common\EasyMeta')->propertyId('dcterms:title');
+        $template = $this->api()->create('resource_templates', [
+            'o:label' => 'Site Accept Template',
+            'o:data' => [
+                'contribute_template_contributable' => 'specific',
+                'contribute_modes' => ['user'],
+                'contribute_accept_step' => 'start',
+                'contribute_message_accept' => 'Accept the rights of the template.',
+            ],
+            'o:resource_template_property' => [[
+                'o:property' => ['o:id' => $propertyId],
+                'o:data' => [['contribute_editable' => true, 'contribute_fillable' => true]],
+            ]],
+        ])->getContent();
+        $this->createdTemplates[] = $template->id();
+
+        // Keep only this template as contributive.
+        $config = $settings->get('contribute_config');
+        $config['contribute_template_contributable'] = [$template->id() => 'specific'];
+        $settings->set('contribute_config', $config);
+
+        try {
+            $this->dispatch('/s/' . $this->site->slug() . '/item/add');
+            $body = $this->getResponse()->getBody();
+        } finally {
+            $settings->set('contribute_accept_step', $mainStep);
+            $settings->set('contribute_modes', $mainModes);
+            $settings->set('contribute_config', $mainConfig);
+        }
+
+        $this->assertResponseStatusCode(200);
+        $this->assertStringContainsString('name="accept_rights"', $body);
+        $this->assertStringContainsString('Accept the rights of the template.', $body);
+    }
+
+    /**
      * Test show action for contribution.
      *
      * Route: /s/{site}/contribution/{id}/view

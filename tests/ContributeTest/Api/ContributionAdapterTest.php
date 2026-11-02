@@ -50,6 +50,37 @@ class ContributionAdapterTest extends AbstractHttpControllerTestCase
     }
 
     /**
+     * The name of the contributor is stored, cleaned and searchable.
+     *
+     * @group api
+     */
+    public function testContributionName(): void
+    {
+        $template = $this->createContributiveTemplate('Test Name Template', ['dcterms:title']);
+        $proposal = $this->createProposal($template->id(), [
+            'dcterms:title' => [['proposed' => ['@value' => 'Test Name']]],
+        ]);
+
+        $name = 'Contributor <b>' . uniqid() . '</b>';
+        $contribution = $this->createContribution(null, $proposal, ['name' => $name]);
+        $cleanName = strip_tags($name);
+        $this->assertSame($cleanName, $contribution->name());
+
+        $ids = $this->api()->search('contributions', ['name' => $cleanName], ['returnScalar' => 'id'])->getContent();
+        $this->assertSame([$contribution->id()], array_values(array_map('intval', $ids)));
+
+        $contribution = $this->api()->update('contributions', $contribution->id(), ['o:name' => str_repeat('a', 200)], [], ['isPartial' => true])->getContent();
+        $this->assertSame(190, mb_strlen($contribution->name()));
+
+        // A partial update without the name keeps it.
+        $contribution = $this->api()->update('contributions', $contribution->id(), ['o-module-contribute:submitted' => true], [], ['isPartial' => true])->getContent();
+        $this->assertSame(190, mb_strlen($contribution->name()));
+
+        $contribution = $this->api()->update('contributions', $contribution->id(), ['o:name' => '  '], [], ['isPartial' => true])->getContent();
+        $this->assertNull($contribution->name());
+    }
+
+    /**
      * @group api
      */
     public function testCreateContributionForExistingItem(): void

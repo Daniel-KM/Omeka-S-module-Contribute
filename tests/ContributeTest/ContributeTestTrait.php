@@ -251,6 +251,7 @@ trait ContributeTestTrait
                 ? ['o:id' => $options['owner_id']]
                 : ($user ? ['o:id' => $user->getId()] : null),
             'o:email' => $options['email'] ?? ($user ? $user->getEmail() : null),
+            'o:name' => $options['name'] ?? null,
             'o-module-contribute:patch' => $options['patch'] ?? ($resource !== null),
             'o-module-contribute:submitted' => $options['submitted'] ?? false,
             'o-module-contribute:undertaken' => $options['undertaken'] ?? false,
