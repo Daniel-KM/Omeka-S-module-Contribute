@@ -262,13 +262,22 @@ class RecoverContributionFiles extends AbstractJob
         // never removed: they are moved to files/contribution_trash/files with
         // the same tree than files/, so they can be restored by a simple move.
         // There is no automatic purge: the administrator checks and removes
-        // them manually.
+        // them manually. The trash is protected from a direct web access, as it
+        // may contain private files.
         $trashBase = $basePath . '/contribution_trash/files';
-        $moveToTrash = function (string $relativePath) use ($basePath, $trashBase): bool {
+        $trashIsReady = false;
+        $directoryManager = $services->get('Common\DirectoryManager');
+        $moveToTrash = function (string $relativePath) use ($basePath, $trashBase, &$trashIsReady, $directoryManager): bool {
             $source = $basePath . '/' . $relativePath;
             $target = $trashBase . '/' . $relativePath;
             if (!is_file($source) || file_exists($target)) {
                 return false;
+            }
+            if (!$trashIsReady) {
+                if (!$directoryManager->checkDestinationDir(dirname($trashBase), true)) {
+                    return false;
+                }
+                $trashIsReady = true;
             }
             $dir = dirname($target);
             if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {

@@ -1097,10 +1097,13 @@ class Module extends AbstractModule
         // contribution may have stored its files before its proposal is flushed
         // in the database, so they look orphan during a short time.
         $oneHourAgo = time() - 3600;
+        // The hidden files, in particular the protective ".htaccess", are not
+        // contribution files.
         $files = array_diff(scandir($dirPath) ?: [], ['.', '..']);
         foreach ($files as $file) {
             $path = $dirPath . '/' . $file;
-            if (!is_dir($path)
+            if (strpos($file, '.') !== 0
+                && !is_dir($path)
                 && is_file($path)
                 && is_writeable($path)
                 && !in_array($file, $storeds)
@@ -1111,12 +1114,14 @@ class Module extends AbstractModule
         }
 
         // Purge the files trashed more than 30 days ago, except the ones that
-        // were attached again to a contribution in the meantime.
+        // were attached again to a contribution in the meantime and the hidden
+        // files, in particular the protective ".htaccess".
         $purgeTime = time() - 30 * 86400;
         $files = array_diff(scandir($trashPath) ?: [], ['.', '..']);
         foreach ($files as $file) {
             $path = $trashPath . '/' . $file;
-            if (!is_dir($path)
+            if (strpos($file, '.') !== 0
+                && !is_dir($path)
                 && is_file($path)
                 && is_writeable($path)
                 && !in_array($file, $storeds)
@@ -1145,7 +1150,8 @@ class Module extends AbstractModule
         $dirPath = rtrim($basePath, '/') . '/contribution';
         $trashPath = rtrim($basePath, '/') . '/contribution_trash';
         foreach ([$dirPath, $trashPath] as $path) {
-            if (!$this->checkDestinationDir($path)) {
+            // The files may be private, so protect them from a direct access.
+            if (!$this->checkDestinationDir($path, true)) {
                 $translator = $services->get('MvcTranslator');
                 $message = new PsrMessage(
                     'The directory "{directory}" is not writeable.', // @translate
