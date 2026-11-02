@@ -1,0 +1,27 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \Omeka\Api\Representation\SitePageBlockRepresentation $block
+ * @var \Omeka\Api\Representation\ResourceTemplateRepresentation|null $resourceTemplate
+ * @var string $label
+ */
+
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$escape = $plugins->get('escapeHtml');
+$translate = $plugins->get('translate');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
+$canContribute = $plugins->get('canContribute');
+
+$user = $this->identity();
+$label = $label === '' ? $translate('Add a new record') : $label;
+?>
+
+<div class="block block-contribute contribute">
+    <?php if ($resourceTemplate ? $canContribute($resourceTemplate, true) : $canContribute(null, true)): ?>
+    <a class="button contribute-add" href="<?= $escapeAttr($url('site/contribution', ['resource' => 'item', 'action' => 'add'], ['query' => $resourceTemplate ? ['template' => $resourceTemplate->id()] : []], true)) ?>"><?= $escape($label) ?></a>
+    <?php elseif (!$user): ?>
+    <?php $urlLogin = $plugins->has('guestWidget') ? $url('site/guest/anonymous', ['action' => 'login'], true) : $url('login'); ?>
+    <?= sprintf($translate('%1$sLogin%2$s or click your token link to add a new record.'), '<a href="' . $escapeAttr($urlLogin) . '" class="contribute-edit contribute-login">', '</a>') ?>
+    <?php endif; ?>
+</div>

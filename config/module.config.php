@@ -50,6 +50,7 @@ return [
     ],
     'form_elements' => [
         'invokables' => [
+            Form\ContributeBlockFieldset::class => Form\ContributeBlockFieldset::class,
             Form\ContributeForm::class => Form\ContributeForm::class,
             Form\SendMessageForm::class => Form\SendMessageForm::class,
             Form\SettingsFieldset::class => Form\SettingsFieldset::class,
@@ -57,6 +58,11 @@ return [
         ],
         'factories' => [
             Form\QuickSearchForm::class => Service\Form\QuickSearchFormFactory::class,
+        ],
+    ],
+    'block_layouts' => [
+        'invokables' => [
+            'contribute' => Site\BlockLayout\Contribute::class,
         ],
     ],
     'resource_page_block_layouts' => [
