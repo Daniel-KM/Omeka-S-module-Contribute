@@ -14,6 +14,8 @@
  * @var string $action "add" or "edit" or "show"
  * @var string $mode "read" (for template select or for show readonly form before submit) or "write"
  * @var string $space "default" or "guest"
+ * @var string|null $acceptStep Step for the acceptation of the rights, resolved by template ("", "start" or "end").
+ * @var string|null $acceptMessage Message for the acceptation of the rights, resolved by template.
  */
 
 $plugins = $this->getHelperPluginManager();
@@ -75,9 +77,12 @@ $mapLabels = [
         $this->trigger("view.$action.after");
 
     elseif ($action === 'add' && $form): // First step form to select a resource template.
-        $acceptation = $setting('contribute_message_accept');
+        // The settings may be set by template, so use the values resolved by
+        // the controller when available: the template is null here when there
+        // is a single one.
+        $acceptation = $acceptMessage ?? $setting('contribute_message_accept');
         $acceptationAtStart = $acceptation
-            && $setting('contribute_accept_step') === 'start';
+            && ($acceptStep ?? $setting('contribute_accept_step')) === 'start';
         if ($mode === 'read') {
             $form->remove('submit');
             echo $this->form($form);

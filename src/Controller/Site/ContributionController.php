@@ -245,12 +245,13 @@ class ContributionController extends AbstractActionController
                 );
         }
 
+        $singleTemplate = count($templates) === 1
+            ? reset($templates) : null;
+
         if (!$template) {
             // Do not auto-select if acceptation check is at start.
             // Check template-specific setting when there is only
             // one template.
-            $singleTemplate = count($templates) === 1
-                ? reset($templates) : null;
             $forceTemplateStep = $singleTemplate
                 ? ($this->settingTemplateOrMainOrConfig($singleTemplate, 'contribute_accept_step') === 'start'
                     && $this->settingTemplateOrMainOrConfig($singleTemplate, 'contribute_message_accept'))
@@ -263,6 +264,17 @@ class ContributionController extends AbstractActionController
                 $resourceTemplate = null;
             }
         }
+
+        // The acceptation of the rights may be set by template, but the
+        // template is not passed to the view during the first step, so resolve
+        // the settings here, in particular when there is a single template.
+        $acceptTemplate = $resourceTemplate ?: $singleTemplate;
+        $acceptStep = $acceptTemplate
+            ? $this->settingTemplateOrMainOrConfig($acceptTemplate, 'contribute_accept_step')
+            : $this->settings()->get('contribute_accept_step');
+        $acceptMessage = $acceptTemplate
+            ? $this->settingTemplateOrMainOrConfig($acceptTemplate, 'contribute_message_accept')
+            : $this->settings()->get('contribute_message_accept');
 
         $mode = $resourceId || $params->fromPost('mode', 'write') === 'read' ? 'read' : 'write';
 
@@ -304,6 +316,8 @@ class ContributionController extends AbstractActionController
                 'action' => 'add',
                 'mode' => $resourceId ? 'read' : $mode,
                 'space' => $space,
+                'acceptStep' => $acceptStep,
+                'acceptMessage' => $acceptMessage,
             ]);
             return $view
                 ->setTemplate($space === 'guest'
@@ -456,6 +470,8 @@ class ContributionController extends AbstractActionController
             'action' => 'add',
             'mode' => 'write',
             'space' => $space,
+            'acceptStep' => $acceptStep,
+            'acceptMessage' => $acceptMessage,
         ]);
         return $view
             ->setTemplate($space === 'guest'
