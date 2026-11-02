@@ -241,9 +241,10 @@ class RecoverContributionFiles extends AbstractJob
             ))->getMessage(), ['ids' => implode(', ', $contributionsLost)]);
         }
 
-        // Step 3: remove the remaining orphan files and their thumbnails.
+        // Step 3: move the remaining orphan files and their thumbnails to a
+        // trash.
         //
-        // Three distinct categories are removed here, tracked separately to
+        // Three distinct categories are moved here, tracked separately to
         // produce an unambiguous log message:
         //   - "duplicate": orphan whose sha256 matched a file still present in
         //     files/contribution, so its content is preserved there.
@@ -255,19 +256,44 @@ class RecoverContributionFiles extends AbstractJob
         //     Files older than the first contribution are kept (they cannot
         //     have been created by the module).
         //
-        // In every case, the file is not attached to any media (the whole
-        // orphan detection at step 1 already excluded referenced storage_ids),
-        // so the removal is safe for existing items.
+        // The orphan detection at step 1 excluded the referenced storage ids,
+        // but nothing proves that an orphan file comes from a contribution: it
+        // may come from another module or from a manual copy. So the files are
+        // never removed: they are moved to files/contribution_trash/files with
+        // the same tree than files/, so they can be restored by a simple move.
+        // There is no automatic purge: the administrator checks and removes
+        // them manually.
+        $trashBase = $basePath . '/contribution_trash/files';
+        $moveToTrash = function (string $relativePath) use ($basePath, $trashBase): bool {
+            $source = $basePath . '/' . $relativePath;
+            $target = $trashBase . '/' . $relativePath;
+            if (!is_file($source) || file_exists($target)) {
+                return false;
+            }
+            $dir = dirname($target);
+            if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+                return false;
+            }
+            if (@rename($source, $target)) {
+                return true;
+            }
+            // The rename may fail across file systems.
+            if (@copy($source, $target) && filesize($source) === filesize($target)) {
+                return @unlink($source);
+            }
+            return false;
+        };
+
         $minCreated = $connection
             ->executeQuery('SELECT MIN(`created`) FROM `contribution`')
             ->fetchOne();
-        $removedDuplicates = 0;
-        $removedRecovered = 0;
-        $removedUnmatched = 0;
+        $movedDuplicates = 0;
+        $movedRecovered = 0;
+        $movedUnmatched = 0;
         if ($minCreated) {
             $minCreated = strtotime($minCreated) + $timeOffset;
             $thumbnailTypes = array_keys($config['thumbnails']['types'] ?? []) ?: ['large', 'medium', 'square'];
-            foreach ($orphans as $orphan) {
+            foreach ($orphans as $relativePath => $orphan) {
                 $category = null;
                 if ($orphan['state'] === 'duplicate') {
                     $category = 'duplicate';
@@ -279,35 +305,28 @@ class RecoverContributionFiles extends AbstractJob
                 if ($category === null) {
                     continue;
                 }
-                if (@unlink($orphan['path'])) {
-                    $category === 'duplicate' && ++$removedDuplicates;
-                    $category === 'recovered' && ++$removedRecovered;
-                    $category === 'unmatched' && ++$removedUnmatched;
+                if ($moveToTrash('original/' . $relativePath)) {
+                    $category === 'duplicate' && ++$movedDuplicates;
+                    $category === 'recovered' && ++$movedRecovered;
+                    $category === 'unmatched' && ++$movedUnmatched;
                     foreach ($thumbnailTypes as $type) {
-                        $thumbnailPath = $basePath . '/' . $type . '/' . $orphan['storage_id'] . '.jpg';
-                        if (file_exists($thumbnailPath)) {
-                            @unlink($thumbnailPath);
-                        }
+                        $moveToTrash($type . '/' . $orphan['storage_id'] . '.jpg');
                     }
                 }
             }
         }
-        $totalRemoved = $removedDuplicates + $removedRecovered + $removedUnmatched;
-        if ($totalRemoved) {
-            $logger->notice((new PsrMessage(
-                '{count} orphan files were removed from files/original with their thumbnails: {duplicates} were duplicates whose content is preserved in files/contribution, {recovered} were sources copied into files/contribution during the recovery, and {unmatched} were unmatched leftovers of interrupted submissions (post-first-contribution files that could not be linked to any pending contribution). No file attached to a media (item) was touched.', // @translate
+        $totalMoved = $movedDuplicates + $movedRecovered + $movedUnmatched;
+        if ($totalMoved) {
+            $logger->notice(
+                '{count} orphan files of files/original were moved with their thumbnails to {directory}, with the same tree than files/: {duplicates} duplicates whose content is preserved in files/contribution, {recovered} sources copied into files/contribution during the recovery, and {unmatched} unmatched files created after the first contribution, presumed leftovers of submissions. Check them, then restore them by a move or remove them manually. No file attached to a media or a digital object was touched.', // @translate
                 [
-                    'count' => $totalRemoved,
-                    'duplicates' => $removedDuplicates,
-                    'recovered' => $removedRecovered,
-                    'unmatched' => $removedUnmatched,
+                    'count' => $totalMoved,
+                    'directory' => $trashBase,
+                    'duplicates' => $movedDuplicates,
+                    'recovered' => $movedRecovered,
+                    'unmatched' => $movedUnmatched,
                 ]
-            ))->getMessage(), [
-                'count' => $totalRemoved,
-                'duplicates' => $removedDuplicates,
-                'recovered' => $removedRecovered,
-                'unmatched' => $removedUnmatched,
-            ]);
+            );
         }
 
         // Step 4: fill the contribution_file index from the surviving
