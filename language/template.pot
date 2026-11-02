@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-03 00:00+0000\n"
+"POT-Creation-Date: 2026-11-02 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: data/scripts/upgrade.php:40 Module.php:77
+#: data/scripts/upgrade.php:40 Module.php:68 Module.php:78
 #, php-format
 msgid "The module %1$s should be upgraded to version %2$s or later."
 msgstr ""
@@ -32,25 +32,25 @@ msgid ""
 "work."
 msgstr ""
 
-#: Module.php:620 Module.php:801
+#: Module.php:823 Module.php:1004
 #: view/contribute/admin/contribution/browse.phtml:55
 #: view/guest/site/guest/contribution-browse.phtml:41
 msgid "Contributions"
 msgstr ""
 
-#: Module.php:698
+#: Module.php:901
 msgid "Create contribution token"
 msgstr ""
 
-#: Module.php:702 view/common/contribution-link.phtml:20
+#: Module.php:905 view/common/contribution-link.phtml:20
 msgid "Contribute"
 msgstr ""
 
-#: Module.php:703
+#: Module.php:906
 msgid "Please input optional email…"
 msgstr ""
 
-#: Module.php:704
+#: Module.php:907
 msgid "Create token"
 msgstr ""
 
@@ -107,14 +107,14 @@ msgstr ""
 
 #: src/Controller/Admin/ContributionController.php:624
 #: src/Controller/Admin/ContributionController.php:655
-#: view/common/admin/contribute-list.phtml:107
-#: view/common/admin/contribute-list.phtml:142
+#: view/common/admin/contribute-list.phtml:110
+#: view/common/admin/contribute-list.phtml:145
 msgid "Undertaken"
 msgstr ""
 
 #: src/Controller/Admin/ContributionController.php:654
-#: view/common/admin/contribute-list.phtml:107
-#: view/common/admin/contribute-list.phtml:142
+#: view/common/admin/contribute-list.phtml:110
+#: view/common/admin/contribute-list.phtml:145
 msgid "Not undertaken"
 msgstr ""
 
@@ -132,7 +132,7 @@ msgid "Validated"
 msgstr ""
 
 #: src/Controller/Admin/ContributionController.php:712
-#: view/contribute/admin/contribution/show-details.phtml:39
+#: view/contribute/admin/contribution/show-details.phtml:41
 msgid "Rejected"
 msgstr ""
 
@@ -197,64 +197,64 @@ msgstr ""
 msgid "Sorry, the message cannot be sent. Contact the administrator."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1110
+#: src/Controller/Site/ContributionController.php:1200
 msgid "prepare"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1111
+#: src/Controller/Site/ContributionController.php:1201
 msgid "update"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1112
+#: src/Controller/Site/ContributionController.php:1202
 msgid "submit"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1120
+#: src/Controller/Site/ContributionController.php:1210
 #, php-format
 msgid "[Omeka] Contribution %s"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1197
+#: src/Controller/Site/ContributionController.php:1287
 msgid "[Omeka] Contribution"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1238
+#: src/Controller/Site/ContributionController.php:1328
 msgid "[Unknown resource]"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1248
+#: src/Controller/Site/ContributionController.php:1338
 msgid "[Anonymous]"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1731
+#: src/Controller/Site/ContributionController.php:1821
 msgid "File successfuly uploaded."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1732
+#: src/Controller/Site/ContributionController.php:1822
 msgid "The total of file sizes exceeds the the server limit directive."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1733
+#: src/Controller/Site/ContributionController.php:1823
 msgid "The file size exceeds the specified limit."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1734
+#: src/Controller/Site/ContributionController.php:1824
 msgid "The file was only partially uploaded."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1735
+#: src/Controller/Site/ContributionController.php:1825
 msgid "No file was uploaded."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1736
+#: src/Controller/Site/ContributionController.php:1826
 msgid "The temporary folder to store the file is missing."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1737
+#: src/Controller/Site/ContributionController.php:1827
 msgid "Failed to write file to disk."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1738
+#: src/Controller/Site/ContributionController.php:1828
 msgid "A PHP extension stopped the file upload."
 msgstr ""
 
@@ -275,22 +275,22 @@ msgid "Full contribution"
 msgstr ""
 
 #: src/View/Helper/ContributionSearchFilters.php:76
-#: view/contribute/admin/contribution/browse.phtml:126
-#: view/contribute/admin/contribution/show-details.phtml:37
+#: view/contribute/admin/contribution/browse.phtml:128
+#: view/contribute/admin/contribution/show-details.phtml:39
 #: view/contribute/site/contribution/show.phtml:42
 #: view/guest/site/guest/contribution-browse.phtml:54
 msgid "Is submitted"
 msgstr ""
 
 #: src/View/Helper/ContributionSearchFilters.php:84
-#: view/contribute/admin/contribution/show-details.phtml:38
+#: view/contribute/admin/contribution/show-details.phtml:40
 #: view/contribute/site/contribution/show.phtml:43
 #: view/guest/site/guest/contribution-browse.phtml:55
 msgid "Is undertaken"
 msgstr ""
 
 #: src/View/Helper/ContributionSearchFilters.php:92
-#: view/contribute/admin/contribution/show-details.phtml:39
+#: view/contribute/admin/contribution/show-details.phtml:41
 #: view/contribute/site/contribution/show.phtml:44
 #: view/guest/site/guest/contribution-browse.phtml:56
 msgid "Is validated"
@@ -302,8 +302,8 @@ msgid "Media %s"
 msgstr ""
 
 #: view/common/admin/contribute-list-part.phtml:40
-#: view/contribute/admin/contribution/browse.phtml:120
-#: view/contribute/admin/contribution/show-details.phtml:49
+#: view/contribute/admin/contribution/browse.phtml:122
+#: view/contribute/admin/contribution/show-details.phtml:51
 msgid "No resource template"
 msgstr ""
 
@@ -349,36 +349,36 @@ msgstr ""
 msgid "Contribution"
 msgstr ""
 
-#: view/common/admin/contribute-list.phtml:81
+#: view/common/admin/contribute-list.phtml:84
 msgid "(modified)"
 msgstr ""
 
-#: view/common/admin/contribute-list.phtml:100
+#: view/common/admin/contribute-list.phtml:103
 msgid "Validate all values"
 msgstr ""
 
-#: view/common/admin/contribute-list.phtml:116
-#: view/common/admin/contribute-list.phtml:151
-#: view/contribute/admin/contribution/browse.phtml:146
+#: view/common/admin/contribute-list.phtml:119
+#: view/common/admin/contribute-list.phtml:154
+#: view/contribute/admin/contribution/browse.phtml:148
 msgid "Mark validated or not"
 msgstr ""
 
-#: view/common/admin/contribute-list.phtml:123
+#: view/common/admin/contribute-list.phtml:126
 #: view/common/admin/contribute-token-list.phtml:55
 msgid "Expired token"
 msgstr ""
 
-#: view/common/admin/contribute-list.phtml:131
+#: view/common/admin/contribute-list.phtml:134
 #: view/common/admin/contribute-token-list.phtml:62
 msgid "Expire token"
 msgstr ""
 
-#: view/common/admin/contribute-list.phtml:183
+#: view/common/admin/contribute-list.phtml:186
 #: view/common/contribution-values.phtml:54
 msgid "Medias"
 msgstr ""
 
-#: view/common/admin/contribute-list.phtml:207
+#: view/common/admin/contribute-list.phtml:210
 msgid "Unused tokens"
 msgstr ""
 
@@ -398,6 +398,18 @@ msgstr ""
 msgid "Unused token"
 msgstr ""
 
+#: view/common/block-layout/contribute.phtml:17
+#: view/common/contribution-link.phtml:34
+#: view/guest/site/guest/widget/contribution.phtml:23
+msgid "Add a new record"
+msgstr ""
+
+#: view/common/block-layout/contribute.phtml:25
+#: view/common/contribution-link.phtml:39
+#, php-format
+msgid "%1$sLogin%2$s or click your token link to add a new record."
+msgstr ""
+
 #: view/common/contribution-link.phtml:25
 msgid "Edit this record"
 msgstr ""
@@ -411,18 +423,8 @@ msgstr ""
 msgid "%1$sLogin%2$s or click your token link to edit this record."
 msgstr ""
 
-#: view/common/contribution-link.phtml:34
-#: view/guest/site/guest/widget/contribution.phtml:23
-msgid "Add a new record"
-msgstr ""
-
 #: view/common/contribution-link.phtml:36
 msgid "Click your token link to add a new record."
-msgstr ""
-
-#: view/common/contribution-link.phtml:39
-#, php-format
-msgid "%1$sLogin%2$s or click your token link to add a new record."
 msgstr ""
 
 #: view/common/contribution-link.phtml:44
@@ -449,7 +451,7 @@ msgid "%s [unavailable]"
 msgstr ""
 
 #: view/common/contribution-values.phtml:54
-#: view/contribute/site/contribution/form.phtml:227
+#: view/contribute/site/contribution/form.phtml:230
 msgid "Files"
 msgstr ""
 
@@ -485,111 +487,111 @@ msgstr ""
 msgid "Validate all"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:111
-#: view/contribute/admin/contribution/show-details.phtml:28
+#: view/contribute/admin/contribution/browse.phtml:113
+#: view/contribute/admin/contribution/show-details.phtml:30
 msgid "[no owner]"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:117
+#: view/contribute/admin/contribution/browse.phtml:119
 msgid "Select contribution"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:126
-#: view/contribute/admin/contribution/show-details.phtml:37
+#: view/contribute/admin/contribution/browse.phtml:128
+#: view/contribute/admin/contribution/show-details.phtml:39
 #: view/contribute/site/contribution/show.phtml:42
 #: view/guest/site/guest/contribution-browse.phtml:54
 msgid "Is not submitted"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:137
+#: view/contribute/admin/contribution/browse.phtml:139
 msgid "Mark taken in charge or not"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:155
+#: view/contribute/admin/contribution/browse.phtml:157
 msgid "Send a message to the author"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:162
+#: view/contribute/admin/contribution/browse.phtml:164
 msgid "Show resource"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:171
+#: view/contribute/admin/contribution/browse.phtml:173
 msgid "Create resource to be validated"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:226
-#: view/contribute/admin/contribution/browse.phtml:244
+#: view/contribute/admin/contribution/browse.phtml:228
+#: view/contribute/admin/contribution/browse.phtml:246
 msgid "Delete contributions"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:227
+#: view/contribute/admin/contribution/browse.phtml:229
 msgid "Are you sure you would like to delete the selected contributions?"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:229
-#: view/contribute/admin/contribution/browse.phtml:247
+#: view/contribute/admin/contribution/browse.phtml:231
+#: view/contribute/admin/contribution/browse.phtml:249
 #, php-format
 msgid ""
 "%1$s: this action will permanently delete %2$s contributions and cannot be "
 "undone."
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:245
+#: view/contribute/admin/contribution/browse.phtml:247
 msgid ""
 "Are you sure you would like to delete all contributions on all pages of this "
 "result?"
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:287
+#: view/contribute/admin/contribution/browse.phtml:289
 msgid "Omeka could not find any contributions."
 msgstr ""
 
-#: view/contribute/admin/contribution/browse.phtml:294
+#: view/contribute/admin/contribution/browse.phtml:296
 msgid "Filter contributions"
 msgstr ""
 
-#: view/contribute/admin/contribution/show-details.phtml:36
+#: view/contribute/admin/contribution/show-details.phtml:38
 #: view/contribute/site/contribution/show.phtml:41
 #: view/guest/site/guest/contribution-browse.phtml:53
 msgid "No resource"
 msgstr ""
 
-#: view/contribute/admin/contribution/show-details.phtml:38
+#: view/contribute/admin/contribution/show-details.phtml:40
 #: view/contribute/site/contribution/show.phtml:43
 #: view/guest/site/guest/contribution-browse.phtml:55
 msgid "Is not undertaken"
 msgstr ""
 
-#: view/contribute/admin/contribution/show-details.phtml:39
+#: view/contribute/admin/contribution/show-details.phtml:41
 #: view/contribute/site/contribution/show.phtml:44
 #: view/guest/site/guest/contribution-browse.phtml:56
 msgid "Is in progress"
 msgstr ""
 
-#: view/contribute/admin/contribution/show-details.phtml:43
+#: view/contribute/admin/contribution/show-details.phtml:45
 msgid "Proposal"
 msgstr ""
 
-#: view/contribute/admin/contribution/show-details.phtml:55
+#: view/contribute/admin/contribution/show-details.phtml:57
 msgid "Missing files"
 msgstr ""
 
-#: view/contribute/site/contribution/edit.phtml:39
+#: view/contribute/site/contribution/edit.phtml:41
 #, php-format
 msgid "Add %s"
 msgstr ""
 
-#: view/contribute/site/contribution/edit.phtml:40
+#: view/contribute/site/contribution/edit.phtml:42
 #, php-format
 msgid "Edit %s"
 msgstr ""
 
-#: view/contribute/site/contribution/edit.phtml:40
+#: view/contribute/site/contribution/edit.phtml:42
 #, php-format
 msgid "New %s"
 msgstr ""
 
-#: view/contribute/site/contribution/edit.phtml:107
+#: view/contribute/site/contribution/edit.phtml:114
 msgid ""
 "A template with fields is required to submit a document. Ask the "
 "administrator for more information."
@@ -642,18 +644,26 @@ msgstr ""
 msgid "Add linked data"
 msgstr ""
 
-#: view/contribute/site/contribution/form.phtml:233
+#: view/contribute/site/contribution/form.phtml:236
 #, php-format
 msgid "File %s"
 msgstr ""
 
-#: view/contribute/site/contribution/form.phtml:240
-#: view/contribute/site/contribution/form.phtml:307
+#: view/contribute/site/contribution/form.phtml:243
+#: view/contribute/site/contribution/form.phtml:330
 msgid "Remove file"
 msgstr ""
 
-#: view/contribute/site/contribution/form.phtml:246
+#: view/contribute/site/contribution/form.phtml:249
 msgid "Add file"
+msgstr ""
+
+#: view/contribute/site/contribution/form.phtml:265
+msgid "Your name"
+msgstr ""
+
+#: view/contribute/site/contribution/form.phtml:266
+msgid "Your email"
 msgstr ""
 
 #: view/contribute/site/contribution/show.phtml:44
@@ -700,7 +710,7 @@ msgid ""
 "module Advanced Resource Template, are: {json}."
 msgstr ""
 
-#: data/scripts/upgrade.php:224 Module.php:87 Module.php:1151
+#: data/scripts/upgrade.php:224 Module.php:88 Module.php:1360
 msgid "The directory \"{directory}\" is not writeable."
 msgstr ""
 
@@ -835,42 +845,115 @@ msgid ""
 "#{job_id}{link_end}, {link_log}logs{link_end})."
 msgstr ""
 
-#: data/scripts/upgrade.php:683
+#: data/scripts/upgrade.php:689
+msgid ""
+"It is now possible to store the name of the contributor. The contributors "
+"without account nor token are now asked for their email (required) and their "
+"name (optional): check the main settings and the specific templates."
+msgstr ""
+
+#: data/scripts/upgrade.php:699
 msgid ""
 "The directory \"{directory}\" is not writeable: contribution files cannot be "
 "protected against direct web access."
 msgstr ""
 
-#: Module.php:164
+#: Module.php:183
+msgid ""
+"The module Collecting is active: its forms and its {total} submissions can "
+"be converted into resource templates and contributions, via the {link}main "
+"settings{link_end} or via the module Easy Admin."
+msgstr ""
+
+#: Module.php:214
 msgid ""
 "Contributions are open to any visitor, but no anti-spam protection is "
 "available. Install and enable the module SpamGuard to protect anonymous "
 "contributions."
 msgstr ""
 
-#: Module.php:167
+#: Module.php:217
 msgid ""
 "To open contributions to any visitor, install the module SpamGuard first: it "
 "is the only anti-spam protection for anonymous contributions."
 msgstr ""
 
-#: Module.php:804
+#: Module.php:627
+msgid ""
+"Convert the forms and the submissions of the module Collecting (or use "
+"EasyAdmin)"
+msgstr ""
+
+#: Module.php:628
+msgid ""
+"Each distinct form is converted into a resource template and each submission "
+"into a validated contribution. The items and their visibility are kept. The "
+"conversion can be run again."
+msgstr ""
+
+#: Module.php:668
+msgid ""
+"A conversion of the module Collecting is already running (job {link_job}"
+"#{job_id}{link_end})."
+msgstr ""
+
+#: Module.php:684
+msgid ""
+"Converting the forms and the submissions of the module Collecting in "
+"background (job {link_job}#{job_id}{link_end}, {link_log}logs{link_end})."
+msgstr ""
+
+#: Module.php:700 src/Job/ConvertCollecting.php:111
+msgid ""
+"The items submitted via Collecting are kept private. Check the {count} items "
+"not reviewed and make them public if needed: {link}items{link_end}."
+msgstr ""
+
+#: Module.php:712
+msgid ""
+"When the conversion is ended, check the configuration of the module "
+"Contribute in the main settings and in the converted resource templates, "
+"then the pages with a contribution block, before uninstalling the module "
+"Collecting."
+msgstr ""
+
+#: Module.php:731
+msgid ""
+"Contribute: Convert the forms and the submissions of the module Collecting"
+msgstr ""
+
+#: Module.php:737
+msgid "Contribute: Conversion from Collecting"
+msgstr ""
+
+#: Module.php:738
+msgid ""
+"Convert each distinct form of the module Collecting into a resource template "
+"and each submission into a validated contribution. The items and their "
+"visibility are kept."
+msgstr ""
+
+#: Module.php:740
+msgid "Convert"
+msgstr ""
+
+#: Module.php:1007
 msgid "{total} contributions ({count} not validated)"
 msgstr ""
 
-#: Module.php:807
+#: Module.php:1010
 msgid "No contribution"
 msgstr ""
 
-#: Module.php:844
+#: Module.php:1047
 msgid "Contribution modes"
 msgstr ""
 
-#: Module.php:867
+#: Module.php:1070
 msgid "Editable by contributor"
 msgstr ""
 
-#: Module.php:880
+#: Module.php:1083
 msgid "Fillable by contributor"
 msgstr ""
 
@@ -940,26 +1023,113 @@ msgid ""
 "recovered. The contributors should be asked to submit their files again."
 msgstr ""
 
-#: src/Job/RecoverContributionFiles.php:298
+#: src/Job/RecoverContributionFiles.php:330
 msgid ""
-"{count} orphan files were removed from files/original with their thumbnails: "
-"{duplicates} were duplicates whose content is preserved in files/"
-"contribution, {recovered} were sources copied into files/contribution during "
-"the recovery, and {unmatched} were unmatched leftovers of interrupted "
-"submissions (post-first-contribution files that could not be linked to any "
-"pending contribution). No file attached to a media (item) was touched."
+"{count} orphan files of files/original were moved with their thumbnails to "
+"{directory}, with the same tree than files/: {duplicates} duplicates whose "
+"content is preserved in files/contribution, {recovered} sources copied into "
+"files/contribution during the recovery, and {unmatched} unmatched files "
+"created after the first contribution, presumed leftovers of submissions. "
+"Check them, then restore them by a move or remove them manually. No file "
+"attached to a media or a digital object was touched."
 msgstr ""
 
-#: src/Job/RecoverContributionFiles.php:336
+#: src/Job/RecoverContributionFiles.php:364
 msgid ""
 "Job stopped before the contribution_file index was fully populated; relaunch "
 "it manually to resume."
 msgstr ""
 
-#: src/Job/RecoverContributionFiles.php:356
+#: src/Job/RecoverContributionFiles.php:384
 msgid ""
 "The files of {count} contributions were indexed in the new table "
 "\"contribution_file\"."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:64
+msgid "There is no data from the module Collecting to convert."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:84
+msgid ""
+"A conversion of the module Collecting is already running (job #{job_id})."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:97
+msgid "There is no form from the module Collecting to convert."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:121
+msgid ""
+"The conversion of the module Collecting ended. Check the configuration of "
+"the module Contribute in the {link}main settings{link_end} and in the "
+"converted resource templates (modes, roles, notifications, messages, item "
+"sets), before uninstalling the module Collecting."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:176
+msgid "The contributions are open to any visitor, like with Collecting."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:185
+msgid ""
+"The contributions are limited to the roles used with Collecting: {roles}."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:204
+msgid "The contributions will be notified to {emails}, like with Collecting."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:218
+msgid ""
+"The message displayed after a contribution is the one of Collecting: "
+"{message}"
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:253
+msgid ""
+"{count} page blocks of Collecting were replaced by a link to the "
+"contribution form."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:426
+msgid ""
+"The resource template \"Contribution File\" is missing, so the files cannot "
+"be contributed with the converted templates."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:473
+msgid ""
+"The resource template for the Collecting form #{form_id} cannot be created: "
+"{message}"
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:480
+msgid ""
+"The resource template \"{label}\" (#{template_id}) was created for the "
+"Collecting form #{form_id}."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:515
+msgid "There is no new submission from the module Collecting to convert."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:526
+msgid ""
+"The conversion was stopped after {count} submissions. Run it again to "
+"convert the next ones."
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:571
+msgid ""
+"These {count} items were not converted, because the template of their form "
+"cannot be created: {item_ids}"
+msgstr ""
+
+#: src/Job/ConvertCollecting.php:577
+msgid ""
+"{count} submissions from the module Collecting were converted into validated "
+"contributions."
 msgstr ""
 
 #: src/Form/SettingsFieldset.php:32
@@ -1018,15 +1188,24 @@ msgstr ""
 msgid "Default options to send a message: reply-to emails"
 msgstr ""
 
-#: src/Form/QuickSearchForm.php:49
+#: src/Form/ContributeBlockFieldset.php:19
+msgid ""
+"When empty, the visitor chooses the template among the contributive ones."
+msgstr ""
+
+#: src/Form/ContributeBlockFieldset.php:26 src/Form/QuickSearchForm.php:49
 msgid "Select a template…"
+msgstr ""
+
+#: src/Form/ContributeBlockFieldset.php:33
+msgid "Label of the link"
 msgstr ""
 
 #: src/Form/QuickSearchForm.php:72
 msgid "Set a date with optional comparator…"
 msgstr ""
 
-#: src/Form/QuickSearchForm.php:104 config/module.config.php:258
+#: src/Form/QuickSearchForm.php:104 config/module.config.php:262
 msgid "Submitted"
 msgstr ""
 
@@ -1202,6 +1381,10 @@ msgstr ""
 msgid "90"
 msgstr ""
 
+#: src/Form/TraitSettingsFieldset.php:125
+msgid "Allow to edit a contribution"
+msgstr ""
+
 #: src/Form/TraitSettingsFieldset.php:127
 msgid "No (directly submitted)"
 msgstr ""
@@ -1219,24 +1402,46 @@ msgid "Until validation"
 msgstr ""
 
 #: src/Form/TraitSettingsFieldset.php:145
+msgid "Name of the contributor without account nor token"
+msgstr ""
+
+#: src/Form/TraitSettingsFieldset.php:147
+#: src/Form/TraitSettingsFieldset.php:167
+msgid "Hidden"
+msgstr ""
+
+#: src/Form/TraitSettingsFieldset.php:148
+#: src/Form/TraitSettingsFieldset.php:168
+msgid "Optional"
+msgstr ""
+
+#: src/Form/TraitSettingsFieldset.php:164
+msgid "Email of the contributor without account nor token"
+msgstr ""
+
+#: src/Form/TraitSettingsFieldset.php:165
+msgid "The email is checked by the module SpamGuard, when it is enabled."
+msgstr ""
+
+#: src/Form/TraitSettingsFieldset.php:184
 msgid "Email of the sender (else no-reply user or administrator)"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:146
+#: src/Form/TraitSettingsFieldset.php:185
 msgid ""
 "The no-reply email can be set via module EasyAdmin. The administrator email "
 "can be set above."
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:159
+#: src/Form/TraitSettingsFieldset.php:198
 msgid "Name of the sender when email above is set"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:173
+#: src/Form/TraitSettingsFieldset.php:212
 msgid "Emails to notify contributions"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:174
+#: src/Form/TraitSettingsFieldset.php:213
 msgid ""
 "A query can be appended to limit notifications to specific contributions. "
 "The query supports resource_template_id, resource_class_id, property[] and "
@@ -1246,104 +1451,104 @@ msgid ""
 "with a warning, so check the logs after configuring a query."
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:193
+#: src/Form/TraitSettingsFieldset.php:232
 msgid "Emails of the author"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:206
+#: src/Form/TraitSettingsFieldset.php:245
 msgid "Select a property…"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:215
+#: src/Form/TraitSettingsFieldset.php:254
 msgid "Confirmations to author"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:216
+#: src/Form/TraitSettingsFieldset.php:255
 msgid "value_options"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:219
+#: src/Form/TraitSettingsFieldset.php:258
 msgid "On submit"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:241
+#: src/Form/TraitSettingsFieldset.php:280
 msgid "Step to display conditions acceptance"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:244
+#: src/Form/TraitSettingsFieldset.php:283
 msgid "First step (resource template selection)"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:245
+#: src/Form/TraitSettingsFieldset.php:284
 msgid "Last step (deposit)"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:260
+#: src/Form/TraitSettingsFieldset.php:299
 msgid "Message to accept conditions"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:275
+#: src/Form/TraitSettingsFieldset.php:314
 msgid "Message displayed when a contribution is added"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:288
+#: src/Form/TraitSettingsFieldset.php:327
 msgid "Message displayed when a contribution is edited"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:301
+#: src/Form/TraitSettingsFieldset.php:340
 msgid "Subject of the email of confirmation to the author"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:302
-#: src/Form/TraitSettingsFieldset.php:330
+#: src/Form/TraitSettingsFieldset.php:341
+#: src/Form/TraitSettingsFieldset.php:369
 msgid "May be overridden by a specific subject set in the resource template"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:314
+#: src/Form/TraitSettingsFieldset.php:353
 msgid "Message of confirmation to the author"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:315
-#: src/Form/TraitSettingsFieldset.php:343
+#: src/Form/TraitSettingsFieldset.php:354
+#: src/Form/TraitSettingsFieldset.php:382
 msgid ""
 "Placeholders: wrap properties with \"{}\", for example \"{dcterms:title}\"."
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:329
+#: src/Form/TraitSettingsFieldset.php:368
 msgid "Subject of the email of confirmation to the reviewers"
 msgstr ""
 
-#: src/Form/TraitSettingsFieldset.php:342
+#: src/Form/TraitSettingsFieldset.php:381
 msgid "Message of confirmation to the reviewers"
 msgstr ""
 
-#: src/Api/Adapter/ContributionAdapter.php:272
+#: src/Api/Adapter/ContributionAdapter.php:281
 msgid ""
 "Contribute search: filter type \"{type}\" is not supported and is treated as "
 "\"eq\"."
 msgstr ""
 
-#: src/Api/Adapter/ContributionAdapter.php:288
+#: src/Api/Adapter/ContributionAdapter.php:297
 msgid ""
 "Contribute search: filter field \"{field}\" is not a valid term and is "
 "ignored."
 msgstr ""
 
-#: src/Api/Adapter/ContributionAdapter.php:318
+#: src/Api/Adapter/ContributionAdapter.php:327
 msgid ""
 "Contribute search: property type \"{type}\" is not supported and is treated "
 "as \"eq\"."
 msgstr ""
 
-#: src/Api/Adapter/ContributionAdapter.php:378
+#: src/Api/Adapter/ContributionAdapter.php:387
 msgid "Contribute search: ignored unsupported query arguments: {keys}."
 msgstr ""
 
-#: src/Api/Adapter/ContributionAdapter.php:493
+#: src/Api/Adapter/ContributionAdapter.php:517
 msgid "Invalid or empty file for key {key}."
 msgstr ""
 
-#: src/Api/Adapter/ContributionAdapter.php:505
+#: src/Api/Adapter/ContributionAdapter.php:529
 msgid "Invalid file type for key {key}."
 msgstr ""
 
@@ -1485,152 +1690,164 @@ msgid ""
 "information."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:336
-#: src/Controller/Site/ContributionController.php:656
+#: src/Controller/Site/ContributionController.php:352
+#: src/Controller/Site/ContributionController.php:681
 msgid ""
 "Your contribution was detected as spam and was not saved. Please retry or "
 "contact us."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:395
+#: src/Controller/Site/ContributionController.php:413
 msgid "Contribution successfully saved!"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:396
+#: src/Controller/Site/ContributionController.php:414
 msgid "Review it before its submission."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:410
-#: src/Controller/Site/ContributionController.php:740
+#: src/Controller/Site/ContributionController.php:428
+#: src/Controller/Site/ContributionController.php:767
 msgid "An error occurred: check your input."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:581
+#: src/Controller/Site/ContributionController.php:603
 msgid ""
 "This resource cannot be edited: no resource template, no fields, or not "
 "allowed."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:635
+#: src/Controller/Site/ContributionController.php:657
 msgid "This contribution has been submitted and cannot be edited."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:687
-#: src/Controller/Site/ContributionController.php:939
+#: src/Controller/Site/ContributionController.php:714
+#: src/Controller/Site/ContributionController.php:968
 msgid "Contribution successfully submitted!"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:691
+#: src/Controller/Site/ContributionController.php:718
 msgid "This contribution is already submitted and cannot be updated."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:694
+#: src/Controller/Site/ContributionController.php:721
 msgid "No change."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:708
+#: src/Controller/Site/ContributionController.php:735
 msgid "Contribution successfully updated!"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:796
+#: src/Controller/Site/ContributionController.php:825
 msgid "The delete confirm action is currently unavailable"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:805
+#: src/Controller/Site/ContributionController.php:834
 msgid "Deletion can be processed only with a post."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:815
+#: src/Controller/Site/ContributionController.php:844
 msgid "A contribution cannot be updated or deleted."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:821
+#: src/Controller/Site/ContributionController.php:850
 msgid "The user is not allowed to delete the contribution."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:827
+#: src/Controller/Site/ContributionController.php:856
 msgid "This contribution has been validated and cannot be deleted."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:829
+#: src/Controller/Site/ContributionController.php:858
 msgid "This contribution has been taken in charge and cannot be deleted."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:831
+#: src/Controller/Site/ContributionController.php:860
 msgid "This contribution has been submitted and cannot be deleted."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:834
+#: src/Controller/Site/ContributionController.php:863
 msgid "This contribution cannot be deleted."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:845
+#: src/Controller/Site/ContributionController.php:874
 msgid "Contribution successfully deleted."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:847
+#: src/Controller/Site/ContributionController.php:876
 msgid "An issue occurred and the contribution was not deleted."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:884
+#: src/Controller/Site/ContributionController.php:913
 msgid "Only a whole contribution can be submitted."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:895
+#: src/Controller/Site/ContributionController.php:924
 msgid "Only the contributor can update a contribution."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:901
+#: src/Controller/Site/ContributionController.php:930
 msgid "This contribution has been validated and cannot be updated."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:903
+#: src/Controller/Site/ContributionController.php:932
 msgid "This contribution has been taken in charge and cannot be updated."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:905
+#: src/Controller/Site/ContributionController.php:934
 msgid "This contribution has already been submitted and cannot be updated."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:908
+#: src/Controller/Site/ContributionController.php:937
 msgid "This contribution cannot be updated."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:935
+#: src/Controller/Site/ContributionController.php:964
 msgid "An error occurred: check your submission or ask an administrator."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1076
+#: src/Controller/Site/ContributionController.php:1105
 msgid "A contribution was blocked as spam ({reasons})."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1141
+#: src/Controller/Site/ContributionController.php:1176
+msgid "Your name is required."
+msgstr ""
+
+#: src/Controller/Site/ContributionController.php:1181
+msgid "Your email is required."
+msgstr ""
+
+#: src/Controller/Site/ContributionController.php:1185
+msgid "Your email is not valid."
+msgstr ""
+
+#: src/Controller/Site/ContributionController.php:1231
 msgid ""
 "User {user} has made a contribution for resource #{resource} ({title}) "
 "(action: {action})."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1152
+#: src/Controller/Site/ContributionController.php:1242
 msgid ""
 "An anonymous user has made a contribution for resource {resource} ({title}) "
 "(action: {action})."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1162
+#: src/Controller/Site/ContributionController.php:1252
 msgid "User {user} has made a contribution (action: {action})."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1171
+#: src/Controller/Site/ContributionController.php:1261
 msgid "An anonymous user has made a contribution (action: {action})."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1190
+#: src/Controller/Site/ContributionController.php:1280
 msgid ""
 "The author of this contribution has no valid email. Check it or check the "
 "config."
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1199
+#: src/Controller/Site/ContributionController.php:1289
 msgid ""
 "Hi,\n"
 "Thanks for your contribution.\n"
@@ -1640,19 +1857,19 @@ msgid ""
 "Sincerely,"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1766
+#: src/Controller/Site/ContributionController.php:1856
 msgid "File {key}: {error}"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1777
+#: src/Controller/Site/ContributionController.php:1867
 msgid "Empty file for key {key}"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1794
+#: src/Controller/Site/ContributionController.php:1884
 msgid "Invalid file type for key {key}"
 msgstr ""
 
-#: src/Controller/Site/ContributionController.php:1856
+#: src/Controller/Site/ContributionController.php:1946
 msgid "Forbidden access."
 msgstr ""
 
@@ -1672,35 +1889,31 @@ msgstr ""
 msgid "Contribute: Edit link"
 msgstr ""
 
-#: config/module.config.php:251
-msgid "Prepare tokens to edit selected"
+#: src/Site/BlockLayout/Contribute.php:21
+msgid "Contribute: Add link"
 msgstr ""
 
-#: config/module.config.php:252
-msgid "Prepare tokens to edit all"
-msgstr ""
-
-#: config/module.config.php:254
+#: config/module.config.php:257
 msgid "Contribute options"
 msgstr ""
 
-#: config/module.config.php:255
+#: config/module.config.php:259
 msgid "Editable"
 msgstr ""
 
-#: config/module.config.php:256
+#: config/module.config.php:260
 msgid "Fillable"
 msgstr ""
 
-#: config/module.config.php:259
+#: config/module.config.php:263
 msgid "Not submitted"
 msgstr ""
 
-#: config/module.config.php:313
+#: config/module.config.php:319
 msgid "Your contribution on {main_title}"
 msgstr ""
 
-#: config/module.config.php:314
+#: config/module.config.php:320
 msgid ""
 "Hello,\n"
 "\n"
