@@ -351,6 +351,13 @@ class ConvertCollecting extends AbstractJob
             }
         }
 
+        if (!$templateIdsByForm) {
+            throw new \Common\Job\Exception\RuntimeException(
+                'No resource template can be created for the {count} forms of the module Collecting.', // @translate
+                ['count' => count($forms)]
+            );
+        }
+
         return $templateIdsByForm;
     }
 
