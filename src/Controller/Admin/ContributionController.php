@@ -148,10 +148,33 @@ class ContributionController extends AbstractActionController
         $contributions = $response->getContent();
 
         if ($missingFiles) {
-            $message = new PsrMessage(
-                '{count} contribution(s) without resource have missing files. They are highlighted in orange and can be filtered via the sidebar.', // @translate
-                ['count' => count($missingFiles)]
-            );
+            $linkFilter = sprintf('<a href="%s">', htmlspecialchars($this->url()->fromRoute(null, [], ['query' => ['missing_files' => 1]], true)));
+            $jobId = $this->entityManager->getConnection()
+                ->executeQuery('SELECT MAX(`id`) FROM `job` WHERE `class` = ?', [\Contribute\Job\RecoverContributionFiles::class])
+                ->fetchOne();
+            if ($jobId) {
+                $url = $this->url();
+                $message = new PsrMessage(
+                    '{count} contributions without resource have missing files. They are highlighted in orange and can be {link_filter}filtered in the sidebar{link_end}. See the {link_log}logs{link_end} of the job {link_job}#{job_id}{link_end}.', // @translate
+                    [
+                        'count' => count($missingFiles),
+                        'link_filter' => $linkFilter,
+                        'link_log' => class_exists('Log\Module', false)
+                            ? sprintf('<a href="%s">', htmlspecialchars($url->fromRoute('admin/default', ['controller' => 'log'], ['query' => ['job_id' => $jobId]])))
+                            : sprintf('<a href="%s">', htmlspecialchars($url->fromRoute('admin/id', ['controller' => 'job', 'action' => 'log', 'id' => $jobId]))),
+                        'link_job' => sprintf('<a href="%s">', htmlspecialchars($url->fromRoute('admin/id', ['controller' => 'job', 'id' => $jobId]))),
+                        'job_id' => $jobId,
+                        'link_end' => '</a>',
+                    ]
+                );
+                $message->setEscapeHtml(false);
+            } else {
+                $message = new PsrMessage(
+                    '{count} contributions without resource have missing files. They are highlighted in orange and can be {link_filter}filtered in the sidebar{link_end}.', // @translate
+                    ['count' => count($missingFiles), 'link_filter' => $linkFilter, 'link_end' => '</a>']
+                );
+                $message->setEscapeHtml(false);
+            }
             $this->messenger()->addWarning($message);
         }
 
