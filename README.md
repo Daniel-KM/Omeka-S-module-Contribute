@@ -156,15 +156,44 @@ admin, and the requested file must belong to the contribution.
 **This protection is for Apache only.** With Nginx, add an equivalent rule in
 the config of the server: the module cannot write it.
 
-The files that are no more attached to a contribution are not removed, but moved
-to `files/contribution_trash`, protected the same way, and purged after 30 days.
+The module never removes a file, neither in `files/contribution` nor in
+`files/original`. The files of a removed contribution and the files that are
+no more attached to a contribution are kept in place: they may be needed to
+recover another contribution.
 
-The upgrade to version 3.4.39 runs a background job that restores the files of
-the pending contributions and moves the orphan files of the directory
-`files/original` to `files/contribution_trash/files`, with the same tree than
-`files/`, so they can be restored by a simple move: nothing proves that an
-orphan file comes from a contribution. These files are never purged
-automatically: check and remove them manually.
+A background job checks the files and repairs them. It is run at the upgrade
+to version 3.4.42 and can be run again via the module [Easy Admin] (tasks
+"Contribute: Files of the contributions"):
+
+- **Check**: nothing is modified. The job checks that each file of each
+  contribution exists and is the uploaded one (hash), that each file of a
+  validated contribution is a media of its item, that the original file of each
+  media exists and is the ingested one, and lists the files shared by several
+  contributions, the files whose content does not match their contribution
+  (number of pages, creator, title, with the commands `pdfinfo` and `pdftotext`
+  of the package poppler-utils) and the orphan files.
+- **Repair**: the missing files are restored by a copy of an identical file
+  (same hash) found in `files/contribution`, `files/contribution_trash` or
+  `files/original`; the source is kept. Without recorded hash, a missing file
+  is restored only when a single file matches its date and its extension and
+  when its content matches the contribution; the other candidates are listed.
+  The index of the files is filled. The job run by the upgrade restores only
+  the files with the same hash: the candidates found by date are listed, with
+  the files whose content does not match their contribution.
+- **Repair and create media**: the media of a validated contribution whose file
+  is not attached to the item are created too.
+
+The orphan files of `files/contribution` can be moved to
+`files/contribution_trash` with the argument `trash_orphans` of the job. The
+trash is never purged: check and remove the files manually.
+
+The report of each job is written in `files/contribution_report`, protected the
+same way, with the category of each issue, the contribution, the item, the
+media and the files. When the module [Spreadsheet] is active, the report is
+written by it and displayed as a table, linked in the logs of the job.
+
+A file stored by a contribution cannot be attached to another contribution via
+the form, and a file modified after its upload is refused at the validation.
 
 ### Conversion from module Collecting
 
@@ -308,6 +337,7 @@ the digital archiving of student works ([Dante]) of the [Université de Toulouse
 [Easy Admin]: https://gitlab.com/Daniel-KM/Omeka-S-module-EasyAdmin
 [Guest]: https://gitlab.com/Daniel-KM/Omeka-S-module-Guest
 [SpamGuard]: https://gitlab.com/Daniel-KM/Omeka-S-module-SpamGuard
+[Spreadsheet]: https://gitlab.com/Daniel-KM/Omeka-S-module-Spreadsheet
 [Thesaurus]: https://gitlab.com/Daniel-KM/Omeka-S-module-Thesaurus
 [Contribute.zip]: https://gitlab.com/Daniel-KM/Omeka-S-module-Contribute/-/releases
 [installing a module]: https://omeka.org/s/docs/user-manual/modules/#installing-modules
