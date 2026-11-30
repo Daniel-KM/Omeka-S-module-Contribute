@@ -1150,10 +1150,10 @@ class Module extends AbstractModule
     /**
      * Synchronize the indexed files of a contribution from its proposal.
      *
-     * The entity ContributionFile is a plain index of the files referenced by
-     * the proposal, used to clean the directory files/contribution safely and
-     * to check the integrity of the stored files. The proposal remains the
-     * source of truth. The collection is diffed to keep the existing rows
+     * The entity ContributionFile is an index of the files referenced by the
+     * proposal, used to check the integrity of the stored files, with the
+     * files removed from the proposal, marked as such. The proposal remains
+     * the source of truth. The collection is diffed to keep the existing rows
      * (in particular their creation date) and to avoid useless churn.
      *
      * The caller must flush the entity manager.
@@ -1172,14 +1172,18 @@ class Module extends AbstractModule
             $existing[$file->getStore()] = $file;
         }
 
-        // Remove the files no longer referenced by the proposal.
+        // Keep the files no longer referenced by the proposal, with the date
+        // of their removal, so a file replaced by the contributor is known.
+        $removeds = [];
         foreach ($existing as $store => $file) {
-            if (!isset($desired[$store])) {
-                $contribution->getFiles()->removeElement($file);
+            if (!isset($desired[$store]) && !$file->getRemoved()) {
+                $file->setRemoved(new \DateTime('now'));
+                $removeds[] = $store . ($file->getSourceName() ? ' (' . $file->getSourceName() . ')' : '');
             }
         }
 
         // Add or update the referenced files.
+        $addeds = [];
         foreach ($desired as $store => $data) {
             $file = $existing[$store] ?? null;
             if (!$file) {
@@ -1190,11 +1194,24 @@ class Module extends AbstractModule
                     ->setCreated(new \DateTime('now'));
                 $contribution->getFiles()->add($file);
                 $entityManager->persist($file);
+                $addeds[] = $store . ($data['source_name'] ? ' (' . $data['source_name'] . ')' : '');
             }
             $file
                 ->setSourceName($data['source_name'])
                 ->setSize($data['size'])
-                ->setSha256($data['sha256']);
+                ->setSha256($data['sha256'])
+                ->setRemoved(null);
+        }
+
+        if ($removeds) {
+            $services->get('Omeka\Logger')->notice(
+                'Contribution #{contribution_id}: the files {removed} were removed from the proposal and are kept in files/contribution. New files: {added}.', // @translate
+                [
+                    'contribution_id' => $contribution->getId(),
+                    'removed' => implode(', ', $removeds),
+                    'added' => $addeds ? implode(', ', $addeds) : '-',
+                ]
+            );
         }
     }
 

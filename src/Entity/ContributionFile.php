@@ -132,6 +132,19 @@ class ContributionFile extends AbstractEntity
      */
     protected $created;
 
+    /**
+     * Date when the file was removed from the proposal by the contributor,
+     * for example replaced by another file. The file itself is kept.
+     *
+     * @var DateTime|null
+     *
+     * @Column(
+     *     type="datetime",
+     *     nullable=true
+     * )
+     */
+    protected $removed;
+
     public function getId()
     {
         return $this->id;
@@ -201,5 +214,16 @@ class ContributionFile extends AbstractEntity
     public function getCreated(): DateTime
     {
         return $this->created;
+    }
+
+    public function setRemoved(?DateTime $removed): self
+    {
+        $this->removed = $removed;
+        return $this;
+    }
+
+    public function getRemoved(): ?DateTime
+    {
+        return $this->removed;
     }
 }

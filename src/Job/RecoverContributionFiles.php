@@ -547,18 +547,35 @@ class RecoverContributionFiles extends AbstractJob
                 $stores[$file['store']] = true;
             }
         }
+        // The files removed or replaced by a contributor are known by the
+        // index.
+        $removeds = [];
+        $rows = $this->connection->executeQuery(
+            'SELECT `store`, `contribution_id`, `source_name`, `removed` FROM `contribution_file` WHERE `removed` IS NOT NULL ORDER BY `removed` ASC'
+        )->fetchAllAssociative();
+        foreach ($rows as $row) {
+            $removeds[$row['store']] = $row;
+        }
+
         $trash = $trashOrphans ? $this->trash() : null;
         // Keep the files uploaded recently: their proposal may be saved later.
         $limit = time() - 86400;
         foreach ($this->files as $relativePath => $file) {
-            if ($file['dir'] !== 'contribution' || isset($stores[substr($relativePath, 13)])) {
+            $store = substr($relativePath, 13);
+            if ($file['dir'] !== 'contribution' || isset($stores[$store])) {
                 continue;
             }
+            $removed = $removeds[$store] ?? null;
+            $contribution = $removed ? ['id' => (int) $removed['contribution_id']] : null;
+            $category = $removed ? 'removed by contributor' : 'orphan';
+            $detail = $removed
+                ? sprintf('Former file of the contribution, removed or replaced by the contributor on %s (%s).', $removed['removed'], $removed['source_name'] ?: '-') // @translate
+                : 'The file is used by no contribution.'; // @translate
             $target = $trash && $file['mtime'] < $limit ? $trash->move($relativePath) : null;
             if ($target) {
-                $this->add('orphan moved to trash', null, $relativePath, '', substr($target, strlen($this->basePath) + 1));
+                $this->add($category . ', moved to trash', $contribution, $relativePath, $detail, substr($target, strlen($this->basePath) + 1));
             } else {
-                $this->add('orphan', null, $relativePath, 'The file is used by no contribution.'); // @translate
+                $this->add($category, $contribution, $relativePath, $detail);
             }
         }
     }

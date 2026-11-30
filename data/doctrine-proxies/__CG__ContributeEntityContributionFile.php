@@ -67,10 +67,10 @@ class ContributionFile extends \Contribute\Entity\ContributionFile implements \D
     public function __sleep()
     {
         if ($this->__isInitialized__) {
-            return ['__isInitialized__', 'id', 'contribution', 'store', 'sourceName', 'size', 'sha256', 'created'];
+            return ['__isInitialized__', 'id', 'contribution', 'store', 'sourceName', 'size', 'sha256', 'created', 'removed'];
         }
 
-        return ['__isInitialized__', 'id', 'contribution', 'store', 'sourceName', 'size', 'sha256', 'created'];
+        return ['__isInitialized__', 'id', 'contribution', 'store', 'sourceName', 'size', 'sha256', 'created', 'removed'];
     }
 
     /**
@@ -322,6 +322,28 @@ class ContributionFile extends \Contribute\Entity\ContributionFile implements \D
         $this->__initializer__ && $this->__initializer__->__invoke($this, 'getCreated', []);
 
         return parent::getCreated();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function setRemoved(?\DateTime $removed): \Contribute\Entity\ContributionFile
+    {
+
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'setRemoved', [$removed]);
+
+        return parent::setRemoved($removed);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getRemoved(): ?\DateTime
+    {
+
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getRemoved', []);
+
+        return parent::getRemoved();
     }
 
     /**

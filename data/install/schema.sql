@@ -42,6 +42,7 @@ CREATE TABLE `contribution_file` (
     `size` BIGINT DEFAULT NULL,
     `sha256` CHAR(64) DEFAULT NULL,
     `created` DATETIME NOT NULL,
+    `removed` DATETIME DEFAULT NULL,
     INDEX `IDX_contribution_file_contribution` (`contribution_id`),
     INDEX `contribution_file_store_idx` (`store`),
     PRIMARY KEY(`id`)
