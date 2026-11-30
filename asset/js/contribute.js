@@ -5,7 +5,7 @@
  * Requires common-dialog.js.
  */
 
-$(document).ready(function() {
+$(function() {
 
     // Get fields and mediaFields from html.
 

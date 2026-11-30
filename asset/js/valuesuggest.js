@@ -7,7 +7,7 @@
  * @todo Currently, language is not managed. See module valuesuggest.js.
  */
 
-$(document).ready(function() {
+$(function() {
 
     $('.valuesuggest-input').each(function() {
         const suggestInput = $(this);

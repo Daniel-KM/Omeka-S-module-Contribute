@@ -10,7 +10,7 @@
  */
 
 (function ($) {
-    $(document).ready(function () {
+    $(function () {
 
         const contributableSelector = '[data-setting-key="contribute_template_contributable"]';
         const contributableRadios = $(contributableSelector);

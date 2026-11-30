@@ -7,7 +7,7 @@
  */
 
 (function ($) {
-    $(document).ready(function() {
+    $(function() {
 
         /****
          * Manage the creation of a specific token for a resource.
