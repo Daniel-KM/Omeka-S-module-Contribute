@@ -2,376 +2,591 @@
 
 namespace Contribute\Job;
 
-use Common\Stdlib\PsrMessage;
 use Contribute\Entity\Contribution;
+use Contribute\File\Trash;
 use Omeka\Job\AbstractJob;
 
 /**
- * Recover missing files of pending contributions and fill the new
- * contribution_file index. Introduced by the 3.4.39 upgrade; extracted to a
- * background job in a later fix so an install with a large files/original
- * directory does not time out the synchronous upgrade request.
+ * Check the files of the contributions and of their items, and repair them.
  *
- * The three heavy operations that used to run inline in the upgrade script are
- * moved here:
- *   1. Recursive scan of files/original to detect orphan files.
- *   2. Recovery loop: match orphan files with the "store" entries listed in
- *      contributions whose files/contribution copy is missing.
- *   3. Cleanup loop: remove the remaining orphan files and their thumbnails.
- *   4. Index fill of contribution_file from the surviving proposals.
+ * No file is ever removed. A missing file is restored by a copy and the source
+ * is kept. The orphan files are only listed, unless they are explicitly moved
+ * to the trash, that is never purged.
  *
- * Design notes:
- *   - The job is idempotent: rerunning it after a first successful pass is a
- *     near no-op (no orphan file is left, and syncContributionFiles is
- *     conditional on missing rows).
- *   - It runs under the identity of the admin who triggered the upgrade, so
- *     the messenger warnings survive as job log messages instead.
- *   - A synchronous fallback is intentionally NOT provided: shipping the job
- *     as the only path removes the timeout risk entirely.
+ * Arguments:
+ * - mode: "check" (default, nothing is modified) or "repair".
+ * - create_media: in repair mode, create the media of a validated contribution
+ *   whose file is not attached to the item.
+ * - check_content: compare the pdf files with their contribution (pages,
+ *   creator, title) to list the suspect ones. Requires pdfinfo and pdftotext.
+ * - trash_orphans: in repair mode, move the files of files/contribution that
+ *   are used by no contribution to files/contribution_trash.
+ * - check_media_hashes: check the hash of the original file of each media.
+ *
+ * A missing file is restored only when its content is certain: same hash than
+ * the recorded one, or, without recorded hash, single candidate of a single
+ * file by date and extension, confirmed by its content (number of pages,
+ * creator or title). The other candidates are listed in the report.
+ *
+ * The report is written in files/contribution_report, protected.
  */
 class RecoverContributionFiles extends AbstractJob
 {
+    /**
+     * @var \Doctrine\DBAL\Connection
+     */
+    protected $connection;
+
+    /**
+     * @var \Laminas\Log\Logger
+     */
+    protected $logger;
+
+    /**
+     * @var \Omeka\Stdlib\Cli
+     */
+    protected $cli;
+
+    /**
+     * @var string
+     */
+    protected $basePath;
+
+    /**
+     * @var bool
+     */
+    protected $repair = false;
+
+    /**
+     * @var array Inventory of the files keyed by path relative to files/.
+     */
+    protected $files = [];
+
+    /**
+     * @var array Relative paths keyed by size.
+     */
+    protected $bySize = [];
+
+    /**
+     * @var array Hashes keyed by relative path.
+     */
+    protected $hashes = [];
+
+    /**
+     * @var array Report rows.
+     */
+    protected $rows = [];
+
+    /**
+     * @var array Counts by category.
+     */
+    protected $counts = [];
+
+    /**
+     * @var string|null
+     */
+    protected $pdfinfo;
+
+    /**
+     * @var string|null
+     */
+    protected $pdftotext;
+
     public function perform(): void
     {
         $services = $this->getServiceLocator();
-        $connection = $services->get('Omeka\Connection');
-        $entityManager = $services->get('Omeka\EntityManager');
-        $logger = $services->get('Omeka\Logger');
-        $store = $services->get('Omeka\File\Store');
+        $this->connection = $services->get('Omeka\Connection');
+        $this->logger = $services->get('Omeka\Logger');
+        $this->cli = $services->get('Omeka\Cli');
 
-        if (!$store instanceof \Omeka\File\Store\Local) {
-            $logger->warn(
-                'The file store is not local: the recovery of the files of pending contributions and the cleaning of orphan files inside files/original cannot be processed automatically. Check them manually.' // @translate
+        if (!$services->get('Omeka\File\Store') instanceof \Omeka\File\Store\Local) {
+            $this->logger->warn(
+                'The file store is not local: the files of the contributions cannot be checked automatically.' // @translate
             );
             return;
         }
 
         $config = $services->get('Config');
-        $basePath = $config['file_store']['local']['base_path'] ?: (OMEKA_PATH . '/files');
-        $originalPath = $basePath . '/original';
-        $contributionPath = $basePath . '/contribution';
+        $this->basePath = rtrim($config['file_store']['local']['base_path'] ?: (OMEKA_PATH . '/files'), '/');
+        $this->repair = $this->getArg('mode') === 'repair';
+        $createMedia = $this->repair && !empty($this->getArg('create_media'));
+        $checkContent = !empty($this->getArg('check_content'));
+        $trashOrphans = $this->repair && !empty($this->getArg('trash_orphans'));
+        $checkMediaHashes = !empty($this->getArg('check_media_hashes'));
 
-        // Step 1: build the list of storage_ids referenced by valid medias AND,
-        // if the DigitalObject module is installed, by valid digital objects.
-        // Both entities share the files/original tree so both must be checked
-        // before flagging a file as orphan — without this, DO files would be
-        // wrongly deleted.
-        $referenceds = $connection
+        // The content is used to confirm a file recovered by date, and to list
+        // the suspect files when asked. Without pdftotext, only the number of
+        // pages and the metadata of the pdf are compared.
+        $this->pdfinfo = $this->cli->getCommandPath('pdfinfo') ?: null;
+        $this->pdftotext = $this->pdfinfo ? ($this->cli->getCommandPath('pdftotext') ?: null) : null;
+        if (!$this->pdfinfo) {
+            $this->logger->warn(
+                'The command pdfinfo (package poppler-utils) is not available: the content of the files cannot be checked.' // @translate
+            );
+            $checkContent = false;
+        } elseif (!$this->pdftotext) {
+            $this->logger->warn(
+                'The command pdftotext (package poppler-utils) is not available: only the number of pages and the metadata of the files are checked.' // @translate
+            );
+        }
+
+        $this->logger->notice(
+            'Check of the files of the contributions: mode {mode}.', // @translate
+            ['mode' => $this->repair ? 'repair' : 'check']
+        );
+
+        $this->inventory();
+        $contributions = $this->loadContributions();
+
+        $steps = [
+            fn () => $this->checkContributionFiles($contributions, $checkContent),
+            fn () => $this->checkValidatedContributions($contributions, $createMedia, $checkContent),
+            fn () => $this->checkMediaFiles($checkMediaHashes),
+            fn () => $this->checkSharedFiles($contributions),
+            fn () => $this->checkOrphans($contributions, $trashOrphans),
+        ];
+        foreach ($steps as $step) {
+            $this->keepConnection();
+            if ($this->shouldStop()) {
+                $this->logger->warn('The job was stopped before the end of the check.'); // @translate
+                $this->finish();
+                return;
+            }
+            $step();
+            $this->keepConnection();
+        }
+
+        if ($this->repair) {
+            $this->syncIndex();
+        }
+
+        $this->finish();
+    }
+
+    /**
+     * Reconnect to the database after a long check without query.
+     *
+     * The hash of a large directory may exceed the timeout of the server.
+     */
+    protected function keepConnection(): void
+    {
+        try {
+            $this->connection->executeQuery('SELECT 1')->fetchOne();
+        } catch (\Throwable $e) {
+            $this->connection->close();
+            $this->connection->connect();
+        }
+    }
+
+    /**
+     * List the files of files/original, files/contribution and of the trash.
+     */
+    protected function inventory(): void
+    {
+        $storageIds = $this->connection
             ->executeQuery('SELECT `storage_id` FROM `media` WHERE `storage_id` IS NOT NULL')
             ->fetchFirstColumn();
-        $referenceds = array_fill_keys($referenceds, true);
-
-        $hasDigitalObject = (bool) $connection
+        $hasDigitalObject = (bool) $this->connection
             ->executeQuery("SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'digital_object' LIMIT 1")
             ->fetchOne();
         if ($hasDigitalObject) {
-            $doStorageIds = $connection
+            $storageIds = array_merge($storageIds, $this->connection
                 ->executeQuery('SELECT `storage_id` FROM `digital_object` WHERE `storage_id` IS NOT NULL')
-                ->fetchFirstColumn();
-            foreach ($doStorageIds as $storageId) {
-                $referenceds[$storageId] = true;
-            }
+                ->fetchFirstColumn());
         }
+        $referenceds = array_fill_keys($storageIds, true);
 
-        $orphans = [];
-        if (file_exists($originalPath) && is_dir($originalPath)) {
-            $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($originalPath, \FilesystemIterator::SKIP_DOTS)
-            );
-            foreach ($iterator as $fileinfo) {
-                if (!$fileinfo->isFile()) {
-                    continue;
-                }
-                $relativePath = ltrim(substr($fileinfo->getPathname(), strlen($originalPath)), '/');
-                $extension = strtolower(pathinfo($relativePath, PATHINFO_EXTENSION));
-                $storageId = strlen($extension)
-                    ? substr($relativePath, 0, -strlen($extension) - 1)
-                    : $relativePath;
-                if (!isset($referenceds[$storageId])) {
-                    $orphans[$relativePath] = [
-                        'path' => $fileinfo->getPathname(),
-                        'storage_id' => $storageId,
-                        'extension' => $extension,
-                        'mtime' => $fileinfo->getMTime(),
-                        'state' => null,
-                    ];
-                }
-            }
-        }
-
-        // Exclude the orphan files that are exact copies (same size then same
-        // hash) of a file still present inside files/contribution: they are
-        // duplicates created by a previous submission of a file that is not
-        // missing, so they should not be matched with a missing file. They are
-        // marked "used" so they are removed with their thumbnails below in any
-        // case, because their content is still available inside
-        // files/contribution.
-        $contributionSizes = [];
-        if (file_exists($contributionPath) && is_dir($contributionPath)) {
-            foreach (new \DirectoryIterator($contributionPath) as $fileinfo) {
-                if ($fileinfo->isFile()) {
-                    $contributionSizes[$fileinfo->getSize()][] = $fileinfo->getPathname();
-                }
-            }
-        }
-        foreach ($orphans as $key => $orphan) {
-            $size = filesize($orphan['path']);
-            $orphans[$key]['size'] = $size;
-            foreach ($contributionSizes[$size] ?? [] as $contributionFile) {
-                if (hash_file('sha256', $contributionFile) === hash_file('sha256', $orphan['path'])) {
-                    $orphans[$key]['state'] = 'duplicate';
-                    break;
-                }
-            }
-        }
-
-        // Step 2: recover the missing files of the pending contributions.
-        $extractStores = function (array $proposal): array {
-            $stores = [];
-            foreach ($proposal['media'] ?? [] as $mediaFiles) {
-                foreach ($mediaFiles['file'] ?? [] as $mediaFile) {
-                    if (!empty($mediaFile['proposed']['store'])) {
-                        $stores[] = (string) $mediaFile['proposed']['store'];
-                    }
-                }
-            }
-            foreach ($proposal['file'] ?? [] as $mediaFile) {
-                if (!empty($mediaFile['proposed']['store'])) {
-                    $stores[] = (string) $mediaFile['proposed']['store'];
-                }
-            }
-            return $stores;
-        };
-
-        // Calibrate the time offset between file system times and database
-        // datetimes empirically. See the original 3.4.39 upgrade for the
-        // rationale of using the median.
-        $timeOffset = 0;
-        $medias = $connection
-            ->executeQuery('SELECT `media`.`storage_id`, `media`.`extension`, `resource`.`created` FROM `media` INNER JOIN `resource` ON `resource`.`id` = `media`.`id` WHERE `media`.`storage_id` IS NOT NULL AND `media`.`has_original` = 1 ORDER BY `media`.`id` DESC LIMIT 200')
-            ->fetchAllAssociative();
-        $timeOffsets = [];
-        foreach ($medias as $media) {
-            $mediaPath = $originalPath . '/' . $media['storage_id']
-                . (strlen((string) $media['extension']) ? '.' . $media['extension'] : '');
-            if (file_exists($mediaPath)) {
-                $timeOffsets[] = filemtime($mediaPath) - strtotime($media['created']);
-            }
-        }
-        if ($timeOffsets) {
-            sort($timeOffsets);
-            $timeOffset = $timeOffsets[intdiv(count($timeOffsets), 2)];
-        }
-
-        $recovereds = 0;
-        $contributionsToCheck = [];
-        $contributionsLost = [];
-        $contributions = $connection
-            ->executeQuery('SELECT `id`, `proposal`, `created`, `modified` FROM `contribution` WHERE `resource_id` IS NULL AND `proposal` LIKE \'%"store"%\' ORDER BY `id` ASC')
-            ->fetchAllAssociative();
-        foreach ($contributions as $contribution) {
-            if ($this->shouldStop()) {
-                $logger->warn(
-                    'Job stopped before completion. Recovery may be incomplete; relaunch it manually to resume.' // @translate
-                );
-                return;
-            }
-            $proposal = json_decode($contribution['proposal'], true) ?: [];
-            $stores = $extractStores($proposal);
-            $missings = [];
-            foreach ($stores as $storeName) {
-                if (strpos($storeName, '..') !== false || strpos($storeName, '/') === 0) {
-                    continue;
-                }
-                if (!file_exists($contributionPath . '/' . $storeName)) {
-                    $missings[] = $storeName;
-                }
-            }
-            if (!$missings) {
+        foreach (['original', 'contribution', 'contribution_trash'] as $dir) {
+            $path = $this->basePath . '/' . $dir;
+            if (!is_dir($path)) {
                 continue;
             }
-            $reference = strtotime($contribution['modified'] ?? $contribution['created']) + $timeOffset;
-            $isAmbiguous = false;
-            foreach ($missings as $storeName) {
-                $extension = strtolower(pathinfo($storeName, PATHINFO_EXTENSION));
-                $candidates = array_filter($orphans, fn ($orphan) => $orphan['state'] === null
-                    && $orphan['extension'] === $extension
-                    && abs($orphan['mtime'] - $reference) <= 3600);
-                if (!$candidates) {
-                    $contributionsLost[$contribution['id']] = $contribution['id'];
-                    continue;
-                }
-                if (count($candidates) > 1) {
-                    $isAmbiguous = true;
-                }
-                uasort($candidates, fn ($a, $b) => $a['mtime'] <=> $b['mtime'] ?: strcmp($a['path'], $b['path']));
-                $candidateKey = array_key_first($candidates);
-                $candidate = $candidates[$candidateKey];
-                if (!is_dir($contributionPath)) {
-                    mkdir($contributionPath, 0775, true);
-                }
-                if (copy($candidate['path'], $contributionPath . '/' . $storeName)) {
-                    $orphans[$candidateKey]['state'] = 'recovered';
-                    ++$recovereds;
-                } else {
-                    $contributionsLost[$contribution['id']] = $contribution['id'];
-                }
-            }
-            if ($isAmbiguous) {
-                $contributionsToCheck[$contribution['id']] = $contribution['id'];
-            }
-        }
-
-        if ($recovereds) {
-            $logger->notice((new PsrMessage(
-                '{count} files of pending contributions were recovered inside files/contribution from the orphan files of files/original.', // @translate
-                ['count' => $recovereds]
-            ))->getMessage(), ['count' => $recovereds]);
-        }
-        if ($contributionsToCheck) {
-            $logger->warn((new PsrMessage(
-                'The files of the contributions {ids} were recovered, but multiple files with the same extension were submitted together, so the association between files and medias may be wrong and should be checked manually.', // @translate
-                ['ids' => implode(', ', $contributionsToCheck)]
-            ))->getMessage(), ['ids' => implode(', ', $contributionsToCheck)]);
-        }
-        if ($contributionsLost) {
-            $logger->warn((new PsrMessage(
-                'Some files of the contributions {ids} are missing and could not be recovered. The contributors should be asked to submit their files again.', // @translate
-                ['ids' => implode(', ', $contributionsLost)]
-            ))->getMessage(), ['ids' => implode(', ', $contributionsLost)]);
-        }
-
-        // Step 3: move the remaining orphan files and their thumbnails to a
-        // trash.
-        //
-        // Three distinct categories are moved here, tracked separately to
-        // produce an unambiguous log message:
-        //   - "duplicate": orphan whose sha256 matched a file still present in
-        //     files/contribution, so its content is preserved there.
-        //   - "recovered": orphan copied into files/contribution during the
-        //     recovery step above, so the source becomes redundant.
-        //   - "unmatched": orphan file whose modification time is after the
-        //     first contribution but that could not be matched to any pending
-        //     contribution. Presumed leftover of an interrupted submission.
-        //     Files older than the first contribution are kept (they cannot
-        //     have been created by the module).
-        //
-        // The orphan detection at step 1 excluded the referenced storage ids,
-        // but nothing proves that an orphan file comes from a contribution: it
-        // may come from another module or from a manual copy. So the files are
-        // never removed: they are moved to files/contribution_trash/files with
-        // the same tree than files/, so they can be restored by a simple move.
-        // There is no automatic purge: the administrator checks and removes
-        // them manually. The trash is protected from a direct web access, as it
-        // may contain private files.
-        $trashBase = $basePath . '/contribution_trash/files';
-        $trashIsReady = false;
-        $directoryManager = $services->get('Common\DirectoryManager');
-        $moveToTrash = function (string $relativePath) use ($basePath, $trashBase, &$trashIsReady, $directoryManager): bool {
-            $source = $basePath . '/' . $relativePath;
-            $target = $trashBase . '/' . $relativePath;
-            if (!is_file($source) || file_exists($target)) {
-                return false;
-            }
-            if (!$trashIsReady) {
-                if (!$directoryManager->checkDestinationDir(dirname($trashBase), true)) {
-                    return false;
-                }
-                $trashIsReady = true;
-            }
-            $dir = dirname($target);
-            if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
-                return false;
-            }
-            if (@rename($source, $target)) {
-                return true;
-            }
-            // The rename may fail across file systems.
-            if (@copy($source, $target) && filesize($source) === filesize($target)) {
-                return @unlink($source);
-            }
-            return false;
-        };
-
-        $minCreated = $connection
-            ->executeQuery('SELECT MIN(`created`) FROM `contribution`')
-            ->fetchOne();
-        $movedDuplicates = 0;
-        $movedRecovered = 0;
-        $movedUnmatched = 0;
-        if ($minCreated) {
-            $minCreated = strtotime($minCreated) + $timeOffset;
-            $thumbnailTypes = array_keys($config['thumbnails']['types'] ?? []) ?: ['large', 'medium', 'square'];
-            foreach ($orphans as $relativePath => $orphan) {
-                $category = null;
-                if ($orphan['state'] === 'duplicate') {
-                    $category = 'duplicate';
-                } elseif ($orphan['state'] === 'recovered') {
-                    $category = 'recovered';
-                } elseif ($orphan['mtime'] >= $minCreated) {
-                    $category = 'unmatched';
-                }
-                if ($category === null) {
-                    continue;
-                }
-                if ($moveToTrash('original/' . $relativePath)) {
-                    $category === 'duplicate' && ++$movedDuplicates;
-                    $category === 'recovered' && ++$movedRecovered;
-                    $category === 'unmatched' && ++$movedUnmatched;
-                    foreach ($thumbnailTypes as $type) {
-                        $moveToTrash($type . '/' . $orphan['storage_id'] . '.jpg');
-                    }
-                }
-            }
-        }
-        $totalMoved = $movedDuplicates + $movedRecovered + $movedUnmatched;
-        if ($totalMoved) {
-            $logger->notice(
-                '{count} orphan files of files/original were moved with their thumbnails to {directory}, with the same tree than files/: {duplicates} duplicates whose content is preserved in files/contribution, {recovered} sources copied into files/contribution during the recovery, and {unmatched} unmatched files created after the first contribution, presumed leftovers of submissions. Check them, then restore them by a move or remove them manually. No file attached to a media or a digital object was touched.', // @translate
-                [
-                    'count' => $totalMoved,
-                    'directory' => $trashBase,
-                    'duplicates' => $movedDuplicates,
-                    'recovered' => $movedRecovered,
-                    'unmatched' => $movedUnmatched,
-                ]
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS)
             );
+            foreach ($iterator as $fileinfo) {
+                if (!$fileinfo->isFile() || strpos($fileinfo->getFilename(), '.') === 0) {
+                    continue;
+                }
+                $relativePath = substr($fileinfo->getPathname(), strlen($this->basePath) + 1);
+                $extension = strtolower($fileinfo->getExtension());
+                $orphan = $dir === 'contribution_trash';
+                if ($dir === 'original') {
+                    $sub = substr($relativePath, 9);
+                    $storageId = strlen($extension) ? substr($sub, 0, -strlen($extension) - 1) : $sub;
+                    $orphan = !isset($referenceds[$storageId]);
+                }
+                $this->addFile($relativePath, $dir, $fileinfo->getSize(), $fileinfo->getMTime(), $orphan);
+            }
+        }
+    }
+
+    protected function addFile(string $relativePath, string $dir, int $size, int $mtime, bool $orphan): void
+    {
+        $this->files[$relativePath] = [
+            'path' => $relativePath,
+            'dir' => $dir,
+            'size' => $size,
+            'mtime' => $mtime,
+            'extension' => strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)),
+            'orphan' => $orphan,
+        ];
+        $this->bySize[$size][] = $relativePath;
+    }
+
+    protected function loadContributions(): array
+    {
+        $contributions = [];
+        $rows = $this->connection
+            ->executeQuery('SELECT `id`, `resource_id`, `proposal`, `created`, `modified` FROM `contribution` ORDER BY `id` ASC')
+            ->fetchAllAssociative();
+        foreach ($rows as $row) {
+            $proposal = json_decode((string) $row['proposal'], true) ?: [];
+            $contributions[(int) $row['id']] = [
+                'id' => (int) $row['id'],
+                'item' => $row['resource_id'] ? (int) $row['resource_id'] : null,
+                'created' => $row['created'],
+                'modified' => $row['modified'] ?: $row['created'],
+                'files' => static::proposedFiles($proposal),
+                'creators' => static::proposedValues($proposal, 'dcterms:creator'),
+                'title' => static::proposedValues($proposal, 'dcterms:title')[0] ?? '',
+            ];
+        }
+        return $contributions;
+    }
+
+    /**
+     * Check that each file of each contribution exists and is the uploaded one,
+     * and restore the missing ones.
+     */
+    protected function checkContributionFiles(array $contributions, bool $checkContent): void
+    {
+        $timeOffset = $this->timeOffset();
+
+        $missings = [];
+        foreach ($contributions as $contribution) {
+            // A contribution may have attachments (forms, authorizations…)
+            // that are not the work: it is suspect only when no file matches.
+            $suspects = [];
+            $hasMatch = false;
+            foreach ($contribution['files'] as $file) {
+                $path = 'contribution/' . $file['store'];
+                if (!Trash::isSafeName($file['store'])) {
+                    $this->add('unsafe store', $contribution, $path, 'The store is not a flat file name.'); // @translate
+                    continue;
+                }
+                if (isset($this->files[$path])) {
+                    $match = $this->checkPresentFile($contribution, $file, $path, $checkContent);
+                    $hasMatch = $hasMatch || $match === true;
+                    if ($match === false) {
+                        $suspects[] = $path;
+                    }
+                    continue;
+                }
+                // The copy of a validated contribution is not needed when the
+                // item has the media: it is checked separately.
+                if ($contribution['item']) {
+                    continue;
+                }
+                $missings[] = $file + [
+                    'contribution' => $contribution['id'],
+                    'extension' => strtolower(pathinfo($file['store'], PATHINFO_EXTENSION)),
+                    // A file may have been moved when the contribution was
+                    // submitted, not only at its last modification.
+                    'references' => array_values(array_unique([
+                        strtotime((string) $contribution['created']) + $timeOffset,
+                        strtotime((string) $contribution['modified']) + $timeOffset,
+                    ])),
+                ];
+            }
+            if (!$hasMatch) {
+                foreach ($suspects as $path) {
+                    $this->add('suspect', $contribution, $path, 'The content of the file does not match the contribution (pages, creator, title): check it.'); // @translate
+                }
+            }
         }
 
-        // Step 4: fill the contribution_file index from the surviving
-        // proposals. Load contributions as entities so ContributionFile
-        // entities are managed by Doctrine and flushed in batches.
-        $module = $services->get('Omeka\ModuleManager')->getModule('Contribute');
-        // Access the Module instance to reuse syncContributionFiles(). The
-        // Module Manager stores the module state metadata, not the Module.php
-        // class instance; load it explicitly.
+        // Search the missing files with a recorded hash in all directories.
+        $withoutHash = [];
+        foreach ($missings as $key => $missing) {
+            if (empty($missing['sha256'])) {
+                $withoutHash[$key] = $missing;
+                continue;
+            }
+            $contribution = $contributions[$missing['contribution']];
+            $found = $this->findByHash($missing['sha256'], $missing['size']);
+            if ($found === null) {
+                $this->add('lost', $contribution, 'contribution/' . $missing['store'], 'No file with the recorded hash was found. Ask the contributor to submit the file again.'); // @translate
+                continue;
+            }
+            $this->restore($found, 'contribution/' . $missing['store'], 'restored by hash', $contribution);
+        }
+
+        if (!$withoutHash) {
+            return;
+        }
+
+        // Without hash, match by date and extension only the single candidate
+        // of a single missing file, then confirm it by its content.
+        $orphans = [];
+        foreach ($this->files as $relativePath => $file) {
+            if ($file['orphan']) {
+                $orphans[$relativePath] = $file + ['state' => null];
+            }
+        }
+        $result = static::matchOrphans($withoutHash, $orphans, fn (string $path): string => $this->hash($path));
+        foreach ($result['matches'] as $missingKey => $match) {
+            $missing = $withoutHash[$missingKey];
+            $contribution = $contributions[$missing['contribution']];
+            $target = 'contribution/' . $missing['store'];
+            $confirmation = $this->confirm($match['orphan'], $contribution, $missing);
+            if ($confirmation === true) {
+                $this->restore($match['orphan'], $target, 'restored by date, confirmed by content', $contribution);
+            } else {
+                $this->add('candidate', $contribution, $target, $confirmation === false
+                    ? 'A single file matches the date, but not the content: check it before attaching it.' // @translate
+                    : 'A single file matches the date, but its content cannot be checked: check it before attaching it.', // @translate
+                    $match['orphan']);
+            }
+        }
+        foreach ($result['ambiguous'] as $missingKey => $orphanKeys) {
+            $missing = $withoutHash[$missingKey];
+            $contribution = $contributions[$missing['contribution']];
+            // List first the candidates confirmed by their content.
+            $confirmed = array_values(array_filter($orphanKeys, fn ($orphanKey) => $this->confirm($orphanKey, $contribution, $missing) === true));
+            $this->add('candidate', $contribution, 'contribution/' . $missing['store'],
+                $confirmed
+                    ? 'Several files match the date, and these ones match the content: check them before attaching one.' // @translate
+                    : 'Several files match the date: check them before attaching one.', // @translate
+                implode(' ; ', $confirmed ?: $orphanKeys));
+        }
+        foreach ($result['lost'] as $missingKey) {
+            $missing = $withoutHash[$missingKey];
+            $this->add('lost', $contributions[$missing['contribution']], 'contribution/' . $missing['store'],
+                'No candidate file was found. Ask the contributor to submit the file again.'); // @translate
+        }
+    }
+
+    /**
+     * Check a present file and get the result of the check of its content.
+     *
+     * @return bool|null Null when the content is not checked.
+     */
+    protected function checkPresentFile(array $contribution, array $file, string $path, bool $checkContent): ?bool
+    {
+        if (!empty($file['sha256']) && $this->hash($path) !== $file['sha256']) {
+            $found = $this->findByHash($file['sha256'], $file['size']);
+            $this->add('changed', $contribution, $path, $found
+                ? 'The file is not the uploaded one, that is available elsewhere.' // @translate
+                : 'The file is not the uploaded one.', // @translate
+                $found);
+            return null;
+        }
+        return $checkContent && !$contribution['item']
+            ? $this->confirm($path, $contribution, $file)
+            : null;
+    }
+
+    /**
+     * Check that each file of a validated contribution is a media of its item.
+     */
+    protected function checkValidatedContributions(array $contributions, bool $createMedia, bool $checkContent): void
+    {
+        foreach ($contributions as $contribution) {
+            if (!$contribution['item'] || !$contribution['files']) {
+                continue;
+            }
+            $medias = $this->connection->executeQuery(
+                'SELECT `id`, `sha256`, `source`, `storage_id`, `extension` FROM `media` WHERE `item_id` = ?',
+                [$contribution['item']]
+            )->fetchAllAssociative();
+            $mediaHashes = array_filter(array_column($medias, 'sha256'));
+            $mediaSources = array_filter(array_column($medias, 'source'));
+            $suspects = [];
+            $hasMatch = false;
+            $withoutMedia = [];
+            $hasMedia = false;
+            foreach ($contribution['files'] as $file) {
+                $path = 'contribution/' . $file['store'];
+                $present = isset($this->files[$path]);
+                $sha256 = $present ? $this->hash($path) : $file['sha256'];
+                if (($sha256 && in_array($sha256, $mediaHashes, true))
+                    || ($file['source'] !== '' && in_array($file['source'], $mediaSources, true))
+                ) {
+                    // The published file may be the one of another work.
+                    $media = null;
+                    foreach ($medias as $candidate) {
+                        if (($sha256 && $candidate['sha256'] === $sha256) || (!$media && $candidate['source'] === $file['source'])) {
+                            $media = $candidate;
+                        }
+                    }
+                    $mediaPath = $media && $media['storage_id']
+                        ? 'original/' . $media['storage_id'] . (strlen((string) $media['extension']) ? '.' . $media['extension'] : '')
+                        : null;
+                    $match = $checkContent && $mediaPath && isset($this->files[$mediaPath])
+                        ? $this->confirm($mediaPath, $contribution, $file)
+                        : null;
+                    $hasMatch = $hasMatch || $match === true;
+                    if ($match === false) {
+                        $suspects[] = [(int) $media['id'], $mediaPath];
+                    }
+                    $hasMedia = true;
+                    continue;
+                }
+                if (!$present) {
+                    // Without file nor hash, the media cannot be compared, in
+                    // particular when it was renamed: an item with as many
+                    // media as files is presumed complete.
+                    if (!$sha256 && count($medias) >= count($contribution['files'])) {
+                        continue;
+                    }
+                    $this->add('validated without file', $contribution, $path, 'The item has no media for this file and the file is missing.'); // @translate
+                    continue;
+                }
+                $withoutMedia[] = $file;
+            }
+            // When a file is published, the other ones are attachments that
+            // are not published on purpose (forms, authorizations…).
+            // An item with other media may publish a reworked file: the media
+            // are created only for an item without any media.
+            if (!$hasMedia) {
+                foreach ($withoutMedia as $file) {
+                    if ($medias) {
+                        $this->add('file not published', $contribution, 'contribution/' . $file['store'], 'The item has other media: the file may have been replaced by a reworked one or not published on purpose.'); // @translate
+                        continue;
+                    }
+                    if ($createMedia && $this->createMedia($contribution, $file)) {
+                        continue;
+                    }
+                    $this->add('validated without media', $contribution, 'contribution/' . $file['store'], 'The item has no media: it can be created by the repair with the option to create the media.'); // @translate
+                }
+            }
+            if (!$hasMatch) {
+                foreach ($suspects as [$mediaId, $mediaPath]) {
+                    $this->add('suspect media', $contribution + ['media' => $mediaId], $mediaPath, 'The content of the media does not match the contribution (pages, creator, title): check it.'); // @translate
+                }
+            }
+        }
+    }
+
+    /**
+     * Check that the original file of each media exists, and restore it from an
+     * identical copy.
+     */
+    protected function checkMediaFiles(bool $checkHashes): void
+    {
+        $medias = $this->connection->executeQuery(
+            'SELECT `id`, `item_id`, `storage_id`, `extension`, `sha256`, `size` FROM `media` WHERE `has_original` = 1 AND `storage_id` IS NOT NULL'
+        )->fetchAllAssociative();
+        foreach ($medias as $media) {
+            $path = 'original/' . $media['storage_id'] . (strlen((string) $media['extension']) ? '.' . $media['extension'] : '');
+            $row = ['item' => (int) $media['item_id'], 'media' => (int) $media['id']];
+            if (isset($this->files[$path])) {
+                if ($checkHashes && $media['sha256'] && $this->hash($path) !== strtolower($media['sha256'])) {
+                    $found = $this->findByHash($media['sha256'], $media['size'] === null ? null : (int) $media['size']);
+                    $this->add('media changed', $row, $path, $found
+                        ? 'The original file of the media is not the ingested one, that is available elsewhere.' // @translate
+                        : 'The original file of the media is not the ingested one.', // @translate
+                        $found);
+                }
+                continue;
+            }
+            $found = $media['sha256']
+                ? $this->findByHash($media['sha256'], $media['size'] === null ? null : (int) $media['size'])
+                : null;
+            if ($found === null) {
+                $this->add('media without file', $row, $path, 'The original file of the media is missing and no identical copy was found.'); // @translate
+                continue;
+            }
+            $this->restore($found, $path, 'media restored by hash', $row);
+        }
+    }
+
+    /**
+     * List the files used by several contributions.
+     */
+    protected function checkSharedFiles(array $contributions): void
+    {
+        $byStore = [];
+        $byHash = [];
+        foreach ($contributions as $contribution) {
+            foreach ($contribution['files'] as $file) {
+                $byStore[$file['store']][$contribution['id']] = $contribution['id'];
+                $path = 'contribution/' . $file['store'];
+                if (isset($this->files[$path])) {
+                    $byHash[$this->hash($path)][$contribution['id']] = $contribution['id'];
+                }
+            }
+        }
+        foreach ($byStore as $store => $ids) {
+            if (count($ids) > 1) {
+                $ids = array_values($ids);
+                $this->add('shared file', $contributions[$ids[0]], 'contribution/' . $store,
+                    'The same stored file is used by several contributions: check that it is a common work.', // @translate
+                    'contributions ' . implode(', ', $ids));
+            }
+        }
+        foreach ($byHash as $ids) {
+            if (count($ids) > 1) {
+                $ids = array_values($ids);
+                $this->add('same content', $contributions[$ids[0]], '',
+                    'Several contributions have a file with the same content: check that it is a common work.', // @translate
+                    'contributions ' . implode(', ', $ids));
+            }
+        }
+    }
+
+    /**
+     * List the files of files/contribution used by no contribution.
+     */
+    protected function checkOrphans(array $contributions, bool $trashOrphans): void
+    {
+        $stores = [];
+        foreach ($contributions as $contribution) {
+            foreach ($contribution['files'] as $file) {
+                $stores[$file['store']] = true;
+            }
+        }
+        $trash = $trashOrphans ? $this->trash() : null;
+        // Keep the files uploaded recently: their proposal may be saved later.
+        $limit = time() - 86400;
+        foreach ($this->files as $relativePath => $file) {
+            if ($file['dir'] !== 'contribution' || isset($stores[substr($relativePath, 13)])) {
+                continue;
+            }
+            $target = $trash && $file['mtime'] < $limit ? $trash->move($relativePath) : null;
+            if ($target) {
+                $this->add('orphan moved to trash', null, $relativePath, '', substr($target, strlen($this->basePath) + 1));
+            } else {
+                $this->add('orphan', null, $relativePath, 'The file is used by no contribution.'); // @translate
+            }
+        }
+    }
+
+    /**
+     * Fill the index of the stored files from the proposals.
+     */
+    protected function syncIndex(): void
+    {
+        $services = $this->getServiceLocator();
+        $entityManager = $services->get('Omeka\EntityManager');
+        // The module manager does not give the instance of the module.
         require_once dirname(__DIR__, 2) . '/Module.php';
-        $moduleClass = \Contribute\Module::class;
-        /** @var \Contribute\Module $moduleInstance */
-        $moduleInstance = new $moduleClass();
-        $moduleInstance->setServiceLocator($services);
+        $module = new \Contribute\Module();
+        $module->setServiceLocator($services);
 
         $repository = $entityManager->getRepository(Contribution::class);
-        $ids = $connection
-            ->executeQuery('SELECT `id` FROM `contribution` WHERE `proposal` LIKE \'%"store"%\' ORDER BY `id` ASC')
+        $ids = $this->connection
+            ->executeQuery('SELECT `id` FROM `contribution` ORDER BY `id` ASC')
             ->fetchFirstColumn();
         $count = 0;
         foreach ($ids as $id) {
-            if ($this->shouldStop()) {
-                $entityManager->flush();
-                $entityManager->clear();
-                $logger->warn(
-                    'Job stopped before the contribution_file index was fully populated; relaunch it manually to resume.' // @translate
-                );
-                return;
-            }
             $contribution = $repository->find($id);
             if (!$contribution) {
                 continue;
             }
-            $moduleInstance->syncContributionFiles($contribution);
-            ++$count;
-            if ($count % 100 === 0) {
+            $module->syncContributionFiles($contribution);
+            if (++$count % 100 === 0) {
                 $entityManager->flush();
                 $entityManager->clear();
                 $repository = $entityManager->getRepository(Contribution::class);
@@ -379,11 +594,365 @@ class RecoverContributionFiles extends AbstractJob
         }
         $entityManager->flush();
         $entityManager->clear();
-        if ($count) {
-            $logger->notice((new PsrMessage(
-                'The files of {count} contributions were indexed in the new table "contribution_file".', // @translate
-                ['count' => $count]
-            ))->getMessage(), ['count' => $count]);
+    }
+
+    /**
+     * Copy a file to its expected path, the source is kept.
+     */
+    protected function restore(string $source, string $target, string $category, ?array $contribution): void
+    {
+        if (!$this->repair) {
+            $this->add('restorable: ' . $category, $contribution, $target, 'The file can be restored by the repair.', $source); // @translate
+            return;
         }
+        $targetPath = $this->basePath . '/' . $target;
+        if (file_exists($targetPath)) {
+            $this->add('not restored', $contribution, $target, 'A file exists already at the expected path.', $source); // @translate
+            return;
+        }
+        $dir = dirname($targetPath);
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            $this->add('not restored', $contribution, $target, 'The directory cannot be created.', $source); // @translate
+            return;
+        }
+        if (!@copy($this->basePath . '/' . $source, $targetPath)
+            || hash_file('sha256', $targetPath) !== $this->hash($source)
+        ) {
+            $this->add('not restored', $contribution, $target, 'The copy failed.', $source); // @translate
+            return;
+        }
+        $this->addFile($target, strtok($target, '/'), (int) filesize($targetPath), time(), false);
+        $this->hashes[$target] = $this->hash($source);
+        $this->add($category, $contribution, $target, '', $source);
+    }
+
+    protected function createMedia(array $contribution, array $file): bool
+    {
+        try {
+            $isPublic = (bool) $this->connection
+                ->executeQuery('SELECT `is_public` FROM `resource` WHERE `id` = ?', [$contribution['item']])
+                ->fetchOne();
+            $media = $this->getServiceLocator()->get('Omeka\ApiManager')->create('media', [
+                'o:item' => ['o:id' => $contribution['item']],
+                'o:ingester' => 'contribution',
+                'store' => $file['store'],
+                'o:source' => $file['source'] !== '' ? $file['source'] : $file['store'],
+                'sha256' => $file['sha256'],
+                'o:is_public' => $isPublic,
+            ])->getContent();
+        } catch (\Throwable $e) {
+            $this->add('media not created', $contribution, 'contribution/' . $file['store'], $e->getMessage());
+            return false;
+        }
+        $this->add('media created', $contribution, 'contribution/' . $file['store'], '', 'media #' . $media->id());
+        return true;
+    }
+
+    /**
+     * Find a file by its hash, preferably in files/contribution.
+     */
+    protected function findByHash(string $sha256, ?int $size): ?string
+    {
+        $sha256 = strtolower($sha256);
+        $paths = $size === null ? array_keys($this->files) : ($this->bySize[$size] ?? []);
+        usort($paths, fn ($a, $b) => [$this->files[$a]['dir'] !== 'contribution', $a] <=> [$this->files[$b]['dir'] !== 'contribution', $b]);
+        foreach ($paths as $path) {
+            if ($this->hash($path) === $sha256) {
+                return $path;
+            }
+        }
+        return null;
+    }
+
+    protected function hash(string $relativePath): string
+    {
+        return $this->hashes[$relativePath] ??= (string) @hash_file('sha256', $this->basePath . '/' . $relativePath);
+    }
+
+    /**
+     * Check that a pdf file matches a contribution.
+     *
+     * @return bool|null Null when the content cannot be checked.
+     */
+    protected function confirm(string $relativePath, array $contribution, array $file): ?bool
+    {
+        if (!$this->pdfinfo || strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)) !== 'pdf') {
+            return null;
+        }
+        // The errors of a damaged or protected pdf are not logged.
+        $run = function (string $command): string {
+            $output = [];
+            exec($command . ' 2>/dev/null', $output, $code);
+            return $code === 0 ? implode("\n", $output) : '';
+        };
+        $path = escapeshellarg($this->basePath . '/' . $relativePath);
+        $info = $run($this->pdfinfo . ' ' . $path);
+        $pages = preg_match('~^Pages:\s*(\d+)~m', $info, $matches) ? (int) $matches[1] : null;
+        $text = $this->pdftotext ? $run($this->pdftotext . ' -l 3 ' . $path . ' -') : '';
+        return static::matchContent($text . ' ' . $info, $pages, $contribution['creators'], $contribution['title'], $file['pages'] ?? null);
+    }
+
+    /**
+     * Compare a text extracted from a file with the metadata of a contribution.
+     *
+     * The file matches when its number of pages is the declared one, or when
+     * the surname of each creator is found, or when most of the significant
+     * words of the title are found.
+     *
+     * @return bool|null Null when there is nothing to compare.
+     */
+    public static function matchContent(string $text, ?int $pages, array $creators, string $title, ?int $declaredPages): ?bool
+    {
+        $normalize = function (string $string): string {
+            if (class_exists('Normalizer')) {
+                $string = \Normalizer::normalize($string, \Normalizer::FORM_KD) ?: $string;
+            }
+            $string = (string) preg_replace('~\p{Mn}+~u', '', $string);
+            return ' ' . trim((string) preg_replace('~[^a-z0-9]+~', ' ', mb_strtolower($string))) . ' ';
+        };
+        $text = $normalize($text);
+        if (trim($text) === '' && !$pages) {
+            return null;
+        }
+        if ($declaredPages && $pages && $declaredPages === $pages) {
+            return true;
+        }
+
+        // An email set as creator is not a name.
+        $surnames = [];
+        foreach ($creators as $creator) {
+            if (strpos($creator, '@') !== false) {
+                continue;
+            }
+            $surname = explode(',', $creator)[0];
+            foreach (explode(' ', trim($normalize($surname))) as $word) {
+                if (mb_strlen($word) > 2) {
+                    $surnames[] = $word;
+                }
+            }
+        }
+        if ($surnames && !array_filter($surnames, fn ($word) => strpos($text, ' ' . $word . ' ') === false)) {
+            return true;
+        }
+
+        $words = array_unique(array_filter(explode(' ', trim($normalize($title))), fn ($word) => mb_strlen($word) > 3));
+        if (count($words) >= 3) {
+            $found = count(array_filter($words, fn ($word) => strpos($text, ' ' . $word . ' ') !== false));
+            if ($found / count($words) >= 0.6) {
+                return true;
+            }
+        }
+
+        return ($surnames || count($words) >= 3 || $declaredPages) ? false : null;
+    }
+
+    /**
+     * Calibrate the offset between file system times and database datetimes.
+     */
+    protected function timeOffset(): int
+    {
+        $medias = $this->connection
+            ->executeQuery('SELECT `media`.`storage_id`, `media`.`extension`, `resource`.`created` FROM `media` INNER JOIN `resource` ON `resource`.`id` = `media`.`id` WHERE `media`.`storage_id` IS NOT NULL AND `media`.`has_original` = 1 ORDER BY `media`.`id` DESC LIMIT 200')
+            ->fetchAllAssociative();
+        $offsets = [];
+        foreach ($medias as $media) {
+            $path = 'original/' . $media['storage_id'] . (strlen((string) $media['extension']) ? '.' . $media['extension'] : '');
+            if (isset($this->files[$path])) {
+                $offsets[] = $this->files[$path]['mtime'] - strtotime($media['created']);
+            }
+        }
+        if (!$offsets) {
+            return 0;
+        }
+        sort($offsets);
+        return $offsets[intdiv(count($offsets), 2)];
+    }
+
+    protected function trash(): Trash
+    {
+        $directoryManager = $this->getServiceLocator()->get('Common\DirectoryManager');
+        return new Trash($this->basePath, fn (string $dir): bool => (bool) $directoryManager->checkDestinationDir($dir, true));
+    }
+
+    protected function add(string $category, ?array $contribution, string $path, string $detail, ?string $other = null): void
+    {
+        $this->counts[$category] = ($this->counts[$category] ?? 0) + 1;
+        $this->rows[] = [
+            $category,
+            $contribution['id'] ?? '',
+            $contribution['item'] ?? '',
+            $contribution['media'] ?? '',
+            $path,
+            $other ?? '',
+            $detail,
+        ];
+    }
+
+    protected function finish(): void
+    {
+        $directoryManager = $this->getServiceLocator()->get('Common\DirectoryManager');
+        $dir = $this->basePath . '/contribution_report';
+        $reportPath = null;
+        if ($this->rows && $directoryManager->checkDestinationDir($dir, true)) {
+            $reportPath = $dir . '/contribution-files-' . date('Ymd-His') . '-job' . $this->job->getId() . '-' . ($this->repair ? 'repair' : 'check') . '.tsv';
+            $handle = fopen($reportPath, 'w');
+            if ($handle) {
+                fputcsv($handle, ['category', 'contribution', 'item', 'media', 'file', 'other file', 'detail'], "\t", '"', '');
+                foreach ($this->rows as $row) {
+                    fputcsv($handle, $row, "\t", '"', '');
+                }
+                fclose($handle);
+            } else {
+                $reportPath = null;
+            }
+        }
+
+        ksort($this->counts);
+        $summary = [];
+        foreach ($this->counts as $category => $count) {
+            $summary[] = $category . ': ' . $count;
+        }
+        $this->logger->notice(
+            'Check of the files of the contributions done ({mode}): {summary}. Report: {report}.', // @translate
+            [
+                'mode' => $this->repair ? 'repair' : 'check',
+                'summary' => $summary ? implode(', ', $summary) : 'no issue',
+                'report' => $reportPath ?? '-',
+            ]
+        );
+
+        $byCategory = [];
+        foreach ($this->rows as $row) {
+            if ($row[1] !== '') {
+                $byCategory[$row[0]][$row[1]] = $row[1];
+            }
+        }
+        foreach ($byCategory as $category => $ids) {
+            $this->logger->info(
+                'Contributions "{category}": {ids}.', // @translate
+                ['category' => $category, 'ids' => implode(', ', $ids)]
+            );
+        }
+    }
+
+    /**
+     * Get the stored files of a proposal, with their metadata.
+     */
+    public static function proposedFiles(array $proposal): array
+    {
+        $files = [];
+        $add = function ($fileData, array $media) use (&$files): void {
+            $proposed = is_array($fileData) ? ($fileData['proposed'] ?? []) : [];
+            if (!is_array($proposed) || empty($proposed['store']) || !is_string($proposed['store'])) {
+                return;
+            }
+            $pages = $media['bibo:numPages'][0]['proposed']['@value'] ?? null;
+            $files[] = [
+                'store' => $proposed['store'],
+                'source' => is_string($proposed['@value'] ?? null) ? $proposed['@value'] : '',
+                'size' => isset($proposed['size']) && is_numeric($proposed['size']) ? (int) $proposed['size'] : null,
+                'sha256' => isset($proposed['sha256']) && is_string($proposed['sha256']) ? strtolower($proposed['sha256']) : null,
+                'pages' => is_numeric($pages) ? (int) $pages : null,
+            ];
+        };
+        $medias = $proposal['media'] ?? [];
+        foreach (is_array($medias) ? $medias : [] as $media) {
+            $media = is_array($media) ? $media : [];
+            foreach (is_array($media['file'] ?? null) ? $media['file'] : [] as $fileData) {
+                $add($fileData, $media);
+            }
+        }
+        foreach (is_array($proposal['file'] ?? null) ? $proposal['file'] : [] as $fileData) {
+            $add($fileData, $proposal);
+        }
+        return $files;
+    }
+
+    protected static function proposedValues(array $proposal, string $term): array
+    {
+        $values = [];
+        foreach (is_array($proposal[$term] ?? null) ? $proposal[$term] : [] as $value) {
+            $string = is_array($value) ? ($value['proposed']['@value'] ?? null) : null;
+            if (is_string($string) && trim($string) !== '') {
+                $values[] = trim($string);
+            }
+        }
+        return $values;
+    }
+
+    /**
+     * Match the missing files of the contributions with the orphan files.
+     *
+     * A missing file with a recorded hash is matched only by its hash. Else it
+     * is matched by its extension, its size if known and its date, but only
+     * when the orphan is its single candidate and is not a candidate for
+     * another missing file, so a file is never assigned by a guess.
+     *
+     * @param array $missings Missing files with keys contribution, store,
+     *   extension, references (timestamps, or reference for a single one),
+     *   size and sha256 (or null).
+     * @param array $orphans Orphan files with keys path, extension, mtime,
+     *   size and state (null when available).
+     * @param callable $hash Get the sha256 of a path.
+     * @return array Keys "matches" (missing key => orphan key and method),
+     *   "ambiguous" (missing key => candidate orphan keys) and "lost" (missing
+     *   keys).
+     */
+    public static function matchOrphans(array $missings, array $orphans, callable $hash, int $window = 3600): array
+    {
+        $result = ['matches' => [], 'ambiguous' => [], 'lost' => []];
+        $hashes = [];
+
+        $candidates = [];
+        foreach ($missings as $missingKey => $missing) {
+            if (!empty($missing['sha256'])) {
+                foreach (array_keys($orphans) as $orphanKey) {
+                    $orphan = $orphans[$orphanKey];
+                    if ($orphan['state'] !== null
+                        || (($missing['size'] ?? null) !== null && isset($orphan['size']) && $orphan['size'] !== $missing['size'])
+                    ) {
+                        continue;
+                    }
+                    $hashes[$orphanKey] ??= $hash($orphan['path']);
+                    if ($hashes[$orphanKey] === $missing['sha256']) {
+                        $result['matches'][$missingKey] = ['orphan' => $orphanKey, 'method' => 'hash'];
+                        $orphans[$orphanKey]['state'] = 'recovered';
+                        continue 2;
+                    }
+                }
+                $result['lost'][] = $missingKey;
+                continue;
+            }
+            $candidates[$missingKey] = [];
+        }
+
+        // Without hash, list the candidates first, so a file wanted by several
+        // contributions is detected whatever the order of the contributions.
+        $wanted = [];
+        foreach (array_keys($candidates) as $missingKey) {
+            $missing = $missings[$missingKey];
+            $references = $missing['references'] ?? [$missing['reference']];
+            foreach ($orphans as $orphanKey => $orphan) {
+                if ($orphan['state'] === null
+                    && $orphan['extension'] === $missing['extension']
+                    && (($missing['size'] ?? null) === null || !isset($orphan['size']) || $orphan['size'] === $missing['size'])
+                    && array_filter($references, fn ($reference) => abs($orphan['mtime'] - $reference) <= $window)
+                ) {
+                    $candidates[$missingKey][] = $orphanKey;
+                    $wanted[$orphanKey][] = $missingKey;
+                }
+            }
+        }
+        foreach ($candidates as $missingKey => $orphanKeys) {
+            if (!$orphanKeys) {
+                $result['lost'][] = $missingKey;
+            } elseif (count($orphanKeys) === 1 && count($wanted[$orphanKeys[0]]) === 1) {
+                $result['matches'][$missingKey] = ['orphan' => $orphanKeys[0], 'method' => 'date'];
+            } else {
+                $result['ambiguous'][$missingKey] = $orphanKeys;
+            }
+        }
+
+        return $result;
     }
 }

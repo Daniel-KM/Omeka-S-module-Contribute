@@ -715,11 +715,6 @@ class Module extends AbstractModule
 
     public function handleEasyAdminJobsForm(Event $event): void
     {
-        $connection = $this->getServiceLocator()->get('Omeka\Connection');
-        if (!\Contribute\Job\ConvertCollecting::hasCollectingTables($connection)) {
-            return;
-        }
-
         /**
          * @var \EasyAdmin\Form\CheckAndFixForm $form
          * @var \Laminas\Form\Element\Radio $process
@@ -727,28 +722,56 @@ class Module extends AbstractModule
         $form = $event->getTarget();
         $fieldset = $form->get('module_tasks');
         $process = $fieldset->get('process');
-        $valueOptions = $process->getValueOptions();
-        $valueOptions['contribute_convert_collecting'] = 'Contribute: Convert the forms and the submissions of the module Collecting'; // @translate
-        $process->setValueOptions($valueOptions);
+
+        $tasks = [
+            'contribute_files_check' => 'Contribute: Check the files of the contributions (report only)', // @translate
+            'contribute_files_repair' => 'Contribute: Repair the files of the contributions (restore the missing files, never remove any file)', // @translate
+            'contribute_files_repair_media' => 'Contribute: Repair the files of the contributions and create the missing media of the validated contributions', // @translate
+        ];
+        $connection = $this->getServiceLocator()->get('Omeka\Connection');
+        $hasCollecting = \Contribute\Job\ConvertCollecting::hasCollectingTables($connection);
+        if ($hasCollecting) {
+            $tasks['contribute_convert_collecting'] = 'Contribute: Convert the forms and the submissions of the module Collecting'; // @translate
+        }
+        $process->setValueOptions($process->getValueOptions() + $tasks);
 
         if (method_exists($form, 'addTaskSubjects')) {
-            $form->addTaskSubjects([
-                'contribute_convert_collecting' => [
+            $subjects = [
+                'contribute_files' => [
+                    'name' => 'Contribute: Files of the contributions', // @translate
+                    'description' => 'Check that each file of each contribution and of its item exists and is the uploaded one, list the suspect, shared and orphan files, and restore the missing files from identical copies. No file is removed. A report is written in files/contribution_report.', // @translate
+                    'actions' => [
+                        'contribute_files_check' => 'Check', // @translate
+                        'contribute_files_repair' => 'Repair', // @translate
+                        'contribute_files_repair_media' => 'Repair and create media', // @translate
+                    ],
+                ],
+            ];
+            if ($hasCollecting) {
+                $subjects['contribute_convert_collecting'] = [
                     'name' => 'Contribute: Conversion from Collecting', // @translate
                     'description' => 'Convert each distinct form of the module Collecting into a resource template and each submission into a validated contribution. The items and their visibility are kept.', // @translate
                     'actions' => [
                         'contribute_convert_collecting' => 'Convert', // @translate
                     ],
-                ],
-            ]);
+                ];
+            }
+            $form->addTaskSubjects($subjects);
         }
     }
 
     public function handleEasyAdminJobs(Event $event): void
     {
-        if ($event->getParam('process') === 'contribute_convert_collecting') {
-            $event->setParam('job', \Contribute\Job\ConvertCollecting::class);
-            $event->setParam('args', []);
+        $jobs = [
+            'contribute_convert_collecting' => [\Contribute\Job\ConvertCollecting::class, []],
+            'contribute_files_check' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'check', 'check_content' => true, 'check_media_hashes' => true]],
+            'contribute_files_repair' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair']],
+            'contribute_files_repair_media' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'create_media' => true]],
+        ];
+        $process = $event->getParam('process');
+        if (isset($jobs[$process])) {
+            $event->setParam('job', $jobs[$process][0]);
+            $event->setParam('args', $jobs[$process][1]);
         }
     }
 
