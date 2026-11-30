@@ -436,12 +436,20 @@ class ContributionRepresentation extends AbstractEntityRepresentation
 
             // File is specific: for media only, one value only, not updatable,
             // not a property and not in resource template.
+            // The first key may not be 0.
             if ($term === 'file') {
-                $prop = &$proposal[$term][0];
-                $prop['value'] = null;
-                $prop['value_updated'] = $prop['proposed']['@value'] ?? null;
-                $prop['validated'] = false;
-                $prop['process'] = 'append';
+                $file = is_array($propositions) ? reset($propositions) : null;
+                if (!is_array($file) || !is_array($file['proposed'] ?? null)) {
+                    unset($proposal[$term]);
+                    continue;
+                }
+                $proposal[$term] = [[
+                    'original' => is_array($file['original'] ?? null) ? $file['original'] : ['@value' => null],
+                    'value' => null,
+                    'value_updated' => $file['proposed']['@value'] ?? null,
+                    'validated' => false,
+                    'process' => 'append',
+                ] + $file];
                 continue;
             }
 
@@ -474,6 +482,11 @@ class ContributionRepresentation extends AbstractEntityRepresentation
             $uriLabels = $isCustomVocabUri ? $this->customVocabUriLabels($typeTemplate) : [];
 
             foreach ($propositions as $key => $proposition) {
+                // The original may be missing in old proposals: use the keys of the
+                // proposed value.
+                if (!is_array($proposition['original'] ?? null)) {
+                    $proposition['original'] = array_fill_keys(array_keys((array) ($proposition['proposed'] ?? [])), null);
+                }
                 // TODO Remove management of proposition without resource template (but the template may have been modified).
                 if ($typeTemplate) {
                     $mainType = $mainTypeTemplate;
@@ -929,6 +942,11 @@ class ContributionRepresentation extends AbstractEntityRepresentation
             $uriLabels = $isCustomVocabUri ? $this->customVocabUriLabels($typeTemplate) : [];
 
             foreach ($propositions as $key => $proposition) {
+                // The original may be missing in old proposals: use the keys of the
+                // proposed value.
+                if (!is_array($proposition['original'] ?? null)) {
+                    $proposition['original'] = array_fill_keys(array_keys((array) ($proposition['proposed'] ?? [])), null);
+                }
                 if ($hasProposedTermAndKey && $proposedKey != $key) {
                     continue;
                 }

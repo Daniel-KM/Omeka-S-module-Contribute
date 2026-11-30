@@ -79,6 +79,11 @@ unset($proposal['template'], $proposal['media']);
         <div class="values">
 
         <?php foreach ($propositions as $key => $proposition):
+            // The original may be missing in old proposals: use the keys of the
+            // proposed value.
+            if (!is_array($proposition['original'] ?? null)) {
+                $proposition['original'] = array_fill_keys(array_keys((array) ($proposition['proposed'] ?? [])), null);
+            }
             // TODO Manage all types.
             if (array_key_exists('@uri', $proposition['original'])) {
                 $type = 'uri';

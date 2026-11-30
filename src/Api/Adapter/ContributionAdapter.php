@@ -624,16 +624,22 @@ class ContributionAdapter extends AbstractEntityAdapter
                                 . (strlen((string) $extension) ? '.' . $extension : '');
                             // Store the size and the hash to check integrity
                             // and to recover files in case of an issue.
-                            $proposal['media'][$key]['file'][0]['proposed']['@value'] = $uploaded['name'];
-                            $proposal['media'][$key]['file'][0]['proposed']['store'] = $filename;
-                            $proposal['media'][$key]['file'][0]['proposed']['size'] = $tempFile->getSize();
-                            $proposal['media'][$key]['file'][0]['proposed']['sha256'] = $tempFile->getSha256();
-                            unset($proposal['media'][$key]['file'][0]['proposed']['file']);
+                            $proposal['media'][$key]['file'][$fileKey]['proposed']['@value'] = $uploaded['name'];
+                            $proposal['media'][$key]['file'][$fileKey]['proposed']['store'] = $filename;
+                            $proposal['media'][$key]['file'][$fileKey]['proposed']['size'] = $tempFile->getSize();
+                            $proposal['media'][$key]['file'][$fileKey]['proposed']['sha256'] = $tempFile->getSha256();
+                            unset($proposal['media'][$key]['file'][$fileKey]['proposed']['file']);
                             $tempFile->store('contribution');
                             $tempFile->delete();
                         }
                     }
                 }
+            }
+            // A rejected file must not leave an empty or shifted list.
+            if (empty($proposal['media'][$key]['file'])) {
+                unset($proposal['media'][$key]['file']);
+            } else {
+                $proposal['media'][$key]['file'] = array_values($proposal['media'][$key]['file']);
             }
         }
         return $proposal;
