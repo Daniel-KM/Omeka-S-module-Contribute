@@ -9,8 +9,8 @@ use ContributeTest\ContributeTestTrait;
  * End-to-end tests for the lifecycle of the files of contributions.
  *
  * These tests verify that:
- * - The files of a contribution are kept when another contribution is deleted.
- * - The cleaned files are moved to a trash directory, purged after 30 days.
+ * - No file is removed nor moved when a contribution is deleted.
+ * - The trash is never purged.
  * - The table contribution_file is synchronized with the proposals.
  * - A validation without flush does not store files inside files/original.
  *
@@ -65,22 +65,23 @@ class FileLifecycleTest extends AbstractHttpControllerTestCase
     }
 
     /**
-     * The files of a pending contribution must be kept when another
-     * contribution is deleted, even when the keys of its medias are not
-     * sequential (json object), and even when the files are old.
+     * No file is removed nor moved when a contribution is deleted, even old
+     * ones and even the ones of the deleted contribution: they may be needed
+     * to recover another contribution.
      */
-    public function testDeleteOtherContributionKeepsFiles(): void
+    public function testDeleteContributionKeepsAllFiles(): void
     {
         $template = $this->createContributiveTemplate('Lifecycle Keep Test');
 
         $filenameA = 'lifecycle-a-' . uniqid() . '.txt';
         $filenameB = 'lifecycle-b-' . uniqid() . '.txt';
+        $orphan = 'lifecycle-orphan-' . uniqid() . '.txt';
         $pathA = $this->createTestFile($filenameA, 'Content A');
         $pathB = $this->createTestFile($filenameB, 'Content B');
-        // Age the files beyond the one hour grace period of the cleaning, so
-        // the protection comes only from the index of the stored files.
+        $pathOrphan = $this->createTestFile($orphan, 'Orphan');
         touch($pathA, time() - 7200);
         touch($pathB, time() - 7200);
+        touch($pathOrphan, time() - 40 * 86400);
 
         // The non-sequential key "1" creates a json object in the proposal.
         $contributionA = $this->createContribution(null, $this->proposalWithFile($template->id(), $filenameA, 'a.txt', 1));
@@ -88,25 +89,17 @@ class FileLifecycleTest extends AbstractHttpControllerTestCase
 
         $this->api()->delete('contributions', $contributionB->id());
 
-        $this->assertTrue(
-            $this->contributionFileExists($filenameA),
-            'The file of the remaining contribution should be kept'
-        );
-        $this->assertFalse(
-            $this->contributionFileExists($filenameB),
-            'The file of the deleted contribution should be removed from files/contribution'
-        );
-        $this->assertTrue(
-            $this->trashFileExists($filenameB),
-            'The file of the deleted contribution should be moved to the trash'
-        );
+        $this->assertTrue($this->contributionFileExists($filenameA), 'The file of the remaining contribution should be kept');
+        $this->assertTrue($this->contributionFileExists($filenameB), 'The file of the deleted contribution should be kept');
+        $this->assertTrue($this->contributionFileExists($orphan), 'An orphan file should be kept');
+        $this->assertFalse($this->trashFileExists($filenameB), 'No file should be moved to the trash automatically');
         $this->assertNotEmpty($contributionA->id());
     }
 
     /**
-     * The trashed files must be purged after 30 days and kept before.
+     * The trash is never purged, even for old files.
      */
-    public function testTrashPurgeAfter30Days(): void
+    public function testTrashIsNeverPurged(): void
     {
         $template = $this->createContributiveTemplate('Lifecycle Purge Test');
 
@@ -115,98 +108,39 @@ class FileLifecycleTest extends AbstractHttpControllerTestCase
             mkdir($trashPath, 0775, true);
         }
         $oldTrashed = 'lifecycle-old-' . uniqid() . '.txt';
-        $recentTrashed = 'lifecycle-recent-' . uniqid() . '.txt';
         file_put_contents($trashPath . '/' . $oldTrashed, 'Old');
-        file_put_contents($trashPath . '/' . $recentTrashed, 'Recent');
-        touch($trashPath . '/' . $oldTrashed, time() - 31 * 86400);
+        touch($trashPath . '/' . $oldTrashed, time() - 365 * 86400);
 
-        // Any deletion of a contribution triggers the cleaning and the purge.
         $filename = 'lifecycle-purge-' . uniqid() . '.txt';
         $this->createTestFile($filename, 'Purge');
         $contribution = $this->createContribution(null, $this->proposalWithFile($template->id(), $filename, 'p.txt'));
         $this->api()->delete('contributions', $contribution->id());
 
-        $this->assertFalse(
-            $this->trashFileExists($oldTrashed),
-            'A file trashed more than 30 days ago should be purged'
-        );
-        $this->assertTrue(
-            $this->trashFileExists($recentTrashed),
-            'A file trashed recently should be kept'
-        );
+        $this->assertTrue($this->trashFileExists($oldTrashed), 'A trashed file should never be purged');
 
-        @unlink($trashPath . '/' . $recentTrashed);
+        @unlink($trashPath . '/' . $oldTrashed);
     }
 
     /**
-     * The protective ".htaccess" of the directories must be kept by the
-     * cleaning and the purge, even when it is old.
+     * The protective ".htaccess" of the directory of the contributions must be
+     * kept.
      */
-    public function testHtaccessIsNeverTrashedNorPurged(): void
+    public function testHtaccessIsKept(): void
     {
         $template = $this->createContributiveTemplate('Lifecycle Htaccess Test');
 
-        // Any deletion of a contribution triggers the cleaning and the purge.
         $filename = 'lifecycle-htaccess-' . uniqid() . '.txt';
         $this->createTestFile($filename, 'Htaccess');
         $contribution = $this->createContribution(null, $this->proposalWithFile($template->id(), $filename, 'h.txt'));
 
-        $htaccesses = [
-            $this->basePath() . '/contribution/.htaccess',
-            $this->basePath() . '/contribution_trash/.htaccess',
-        ];
-        foreach ($htaccesses as $htaccess) {
-            $this->assertFileExists($htaccess, 'The directory should be protected');
-            touch($htaccess, time() - 31 * 86400);
+        $htaccess = $this->basePath() . '/contribution/.htaccess';
+        if (!file_exists($htaccess)) {
+            $this->markTestSkipped('The directory of the contributions is not protected in this environment.');
         }
 
         $this->api()->delete('contributions', $contribution->id());
 
-        foreach ($htaccesses as $htaccess) {
-            $this->assertFileExists($htaccess, 'The protective .htaccess should be kept');
-        }
-    }
-
-    /**
-     * A trashed file must not be purged nor trashed while it is attached to a
-     * contribution: only the files not attached to a contribution are trashed
-     * and purged.
-     */
-    public function testAttachedFileIsNeverTrashedNorPurged(): void
-    {
-        $template = $this->createContributiveTemplate('Lifecycle Attached Test');
-
-        $trashPath = $this->basePath() . '/contribution_trash';
-        if (!is_dir($trashPath)) {
-            mkdir($trashPath, 0775, true);
-        }
-
-        // A file attached to a contribution, but also present and old in the
-        // trash and in the contribution directory (simulates a re-attachment).
-        $attached = 'lifecycle-attached-' . uniqid() . '.txt';
-        $this->createTestFile($attached, 'Attached');
-        $contributionAttached = $this->createContribution(null, $this->proposalWithFile($template->id(), $attached, 'attached.txt'));
-        file_put_contents($trashPath . '/' . $attached, 'Attached');
-        touch($trashPath . '/' . $attached, time() - 31 * 86400);
-        touch($this->basePath() . '/contribution/' . $attached, time() - 7200);
-
-        // Trigger the cleaning and the purge by deleting another contribution.
-        $other = 'lifecycle-other-' . uniqid() . '.txt';
-        $this->createTestFile($other, 'Other');
-        $contributionOther = $this->createContribution(null, $this->proposalWithFile($template->id(), $other, 'other.txt'));
-        $this->api()->delete('contributions', $contributionOther->id());
-
-        $this->assertTrue(
-            $this->contributionFileExists($attached),
-            'An attached file must not be trashed even when old'
-        );
-        $this->assertTrue(
-            $this->trashFileExists($attached),
-            'An attached file present in the trash must not be purged'
-        );
-        $this->assertNotEmpty($contributionAttached->id());
-
-        @unlink($trashPath . '/' . $attached);
+        $this->assertFileExists($htaccess, 'The protective .htaccess should be kept');
     }
 
     /**
@@ -242,11 +176,22 @@ class FileLifecycleTest extends AbstractHttpControllerTestCase
             'o-module-contribute:proposal' => $proposal,
         ], [], ['isPartial' => true]);
 
-        $count = $connection->executeQuery(
-            'SELECT COUNT(*) FROM `contribution_file` WHERE `contribution_id` = :id',
-            ['id' => $contribution->id()]
+        $removed = $connection->executeQuery(
+            'SELECT `removed` FROM `contribution_file` WHERE `contribution_id` = :id AND `store` = :store',
+            ['id' => $contribution->id(), 'store' => $filename]
         )->fetchOne();
-        $this->assertEquals(0, (int) $count, 'The rows should be removed when the file is removed from the proposal');
+        $this->assertNotEmpty($removed, 'The row should be kept with the date of removal when the file is removed from the proposal');
+        $this->assertTrue($this->contributionFileExists($filename), 'The removed file should be kept');
+
+        // Attach the file again: the row is active again.
+        $this->api()->update('contributions', $contribution->id(), [
+            'o-module-contribute:proposal' => $this->proposalWithFile($template->id(), $filename, 'sync.txt'),
+        ], [], ['isPartial' => true]);
+        $removed = $connection->executeQuery(
+            'SELECT `removed` FROM `contribution_file` WHERE `contribution_id` = :id AND `store` = :store',
+            ['id' => $contribution->id(), 'store' => $filename]
+        )->fetchOne();
+        $this->assertNull($removed, 'The row should be active again when the file is attached again');
 
         // Delete the contribution: the rows should be deleted in cascade.
         $filename2 = 'lifecycle-sync-2-' . uniqid() . '.txt';

@@ -350,6 +350,21 @@ trait ContributeTestTrait
     }
 
     /**
+     * Skip the test when a directory of thumbnails is not writable.
+     */
+    protected function skipWithoutWritableThumbnails(): void
+    {
+        $config = $this->getServiceLocator()->get('Config');
+        $basePath = $config['file_store']['local']['base_path'] ?: (OMEKA_PATH . '/files');
+        foreach (array_keys($config['thumbnails']['types'] ?? []) as $type) {
+            $dir = $basePath . '/' . $type;
+            if (file_exists($dir) && !is_writable($dir)) {
+                $this->markTestSkipped(sprintf('The directory "%s" is not writable.', $dir));
+            }
+        }
+    }
+
+    /**
      * Simulate the validation process: convert contribution proposal to item data
      * and create the item with media.
      *

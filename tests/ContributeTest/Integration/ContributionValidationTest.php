@@ -485,6 +485,8 @@ class ContributionValidationTest extends AbstractHttpControllerTestCase
      */
     public function testValidationCreatesItemWithMedia(): void
     {
+        $this->skipWithoutWritableThumbnails();
+
         $template = $this->createContributiveTemplate(
             'Full Validation Template',
             ['dcterms:title', 'dcterms:description']

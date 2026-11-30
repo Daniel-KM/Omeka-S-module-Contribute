@@ -14,6 +14,7 @@ require dirname(__DIR__, 3) . '/modules/Common/tests/Bootstrap.php';
         'AdvancedResourceTemplate',
         '?SpamGuard',
         'Contribute',
+        '?Spreadsheet',
     ],
     'ContributeTest',
     __DIR__ . '/ContributeTest'

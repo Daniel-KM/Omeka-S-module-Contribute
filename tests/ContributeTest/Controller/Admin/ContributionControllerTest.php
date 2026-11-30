@@ -335,4 +335,47 @@ class ContributionControllerTest extends AbstractHttpControllerTestCase
         );
         $this->assertNotNull($actionMatch, 'Action route should exist');
     }
+
+    /**
+     * The notice of the missing files links to the logs of the last check.
+     */
+    public function testBrowseNoticeLinksToTheLastCheckOfFiles(): void
+    {
+        $template = $this->createContributiveTemplate('Notice Missing Test');
+        $this->createContribution(null, [
+            'template' => $template->id(),
+            'media' => [['file' => [['original' => ['@value' => null], 'proposed' => ['@value' => 'lost.pdf', 'store' => 'notice-lost-' . uniqid() . '.pdf']]]]],
+        ]);
+        $connection = $this->getServiceLocator()->get('Omeka\Connection');
+        $connection->executeStatement(
+            'INSERT INTO `job` (`status`, `class`, `started`) VALUES ("completed", ?, NOW())',
+            [\Contribute\Job\RecoverContributionFiles::class]
+        );
+        $jobId = (int) $connection->lastInsertId();
+
+        $this->dispatch('/admin/contribution');
+        $this->assertResponseStatusCode(200);
+        $body = $this->getResponse()->getBody();
+        $this->assertStringContainsString('have missing files', $body);
+        $this->assertStringContainsString('/admin/job/' . $jobId . '"', $body);
+        $this->assertStringContainsString('missing_files=1', $body);
+
+        $connection->executeStatement('DELETE FROM `job` WHERE `id` = ?', [$jobId]);
+    }
+
+    /**
+     * A report of the check of the files is served only from its protected
+     * directory. The download itself streams the file and closes the output
+     * buffers, so it is not tested here.
+     */
+    public function testReportActionRejectsOtherFiles(): void
+    {
+        $this->dispatch('/admin/contribution/report?file=../database.ini');
+        $this->assertResponseStatusCode(404);
+
+        $this->reset();
+        $this->loginAdmin();
+        $this->dispatch('/admin/contribution/report?file=contribution-files-absent-' . uniqid() . '.tsv');
+        $this->assertResponseStatusCode(404);
+    }
 }

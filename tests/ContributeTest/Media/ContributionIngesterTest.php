@@ -133,6 +133,8 @@ class ContributionIngesterTest extends AbstractHttpControllerTestCase
      */
     public function testIngestWithImageFile(): void
     {
+        $this->skipWithoutWritableThumbnails();
+
         $filename = 'ingester-image-' . uniqid() . '.png';
         $this->createTestImageFile($filename);
 
