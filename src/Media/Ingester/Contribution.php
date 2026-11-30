@@ -51,6 +51,18 @@ class Contribution implements IngesterInterface
             return;
         }
 
+        // The file must be the one uploaded by the contributor.
+        $expectedSha256 = $data['sha256'] ?? null;
+        if (is_string($expectedSha256) && $expectedSha256 !== ''
+            && hash_file('sha256', $tempFile->getTempPath()) !== strtolower($expectedSha256)
+        ) {
+            $errorStore->addError('store', new \Omeka\Stdlib\Message(
+                'The file "%s" was modified since its upload: check it before validation.', // @translate
+                $sourceName ?: $data['store']
+            ));
+            return;
+        }
+
         // Keep standard ingester name to simplify management: this is only an
         // internal intermediate temporary ingester.
         $media->setIngester('upload');

@@ -205,6 +205,29 @@ trait ContributionTrait
         // The exception is thrown in the api, there is always a response.
         $contributionResource = $response->getContent();
 
+        // Each proposed file must be a media of the new item.
+        if ($contributionResource instanceof \Omeka\Api\Representation\ItemRepresentation
+            && !$contribution->resource()
+        ) {
+            $stores = \Contribute\File\Trash::proposalStores($contribution->proposal() ?: []);
+            $mediaCount = count($contributionResource->media());
+            if (count($stores) > $mediaCount) {
+                $message = new PsrMessage(
+                    'The item #{item_id} was created from the contribution #{contribution_id}, but only {count} of its {total} files were added as media. Check the item and the contribution.', // @translate
+                    [
+                        'item_id' => $contributionResource->id(),
+                        'contribution_id' => $contribution->id(),
+                        'count' => $mediaCount,
+                        'total' => count($stores),
+                    ]
+                );
+                $this->logger()->err($message->getMessage(), $message->getContext());
+                if ($useMessenger) {
+                    $this->messenger()->addError($message);
+                }
+            }
+        }
+
         $data = [];
         $data['o:resource'] = $validateOnly || !$contributionResource ? null : [
             'o:id' => $contributionResource->id(),

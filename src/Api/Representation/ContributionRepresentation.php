@@ -439,7 +439,7 @@ class ContributionRepresentation extends AbstractEntityRepresentation
             if ($term === 'file') {
                 $prop = &$proposal[$term][0];
                 $prop['value'] = null;
-                $prop['value_updated'] = $prop['proposed']['@value'];
+                $prop['value_updated'] = $prop['proposed']['@value'] ?? null;
                 $prop['validated'] = false;
                 $prop['process'] = 'append';
                 continue;
@@ -798,10 +798,17 @@ class ContributionRepresentation extends AbstractEntityRepresentation
 
         // File is specific: for media only, one value only, not updatable,
         // not a property and not in resource template.
-        if (isset($proposal['file'][0]['proposed']['@value']) && $proposal['file'][0]['proposed']['@value'] !== '') {
+        // A stored file always creates a media, even without source name, so
+        // a file is never skipped silently. The recorded hash is checked by
+        // the ingester, so a file changed since the upload is not published.
+        $proposedFile = $proposal['file'][0]['proposed'] ?? [];
+        $sourceName = (string) ($proposedFile['@value'] ?? '');
+        $store = (string) ($proposedFile['store'] ?? '');
+        if ($sourceName !== '' || $store !== '') {
             $data['o:ingester'] = 'contribution';
-            $data['o:source'] = $proposal['file'][0]['proposed']['@value'];
-            $data['store'] = $proposal['file'][0]['proposed']['store'] ?? null;
+            $data['o:source'] = $sourceName !== '' ? $sourceName : $store;
+            $data['store'] = $store !== '' ? $store : null;
+            $data['sha256'] = $proposedFile['sha256'] ?? null;
         }
 
         // Clean data for the special keys.
