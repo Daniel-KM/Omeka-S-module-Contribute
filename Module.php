@@ -1228,162 +1228,27 @@ class Module extends AbstractModule
     }
 
     /**
-     * Processed via an event to be sure that the contribution is removed.
+     * Keep the files of a removed contribution.
+     *
+     * A file is never removed nor moved automatically: it may be the only copy
+     * of a document, referenced by another contribution or needed to recover a
+     * contribution. The orphan files are listed by the job that checks the
+     * files and can be moved to the trash from it, never purged.
      */
     public function deleteContributionFiles(Event $event): void
     {
-        [$dirPath, $trashPath] = $this->contributionDirectories();
-
-        // The rows of the removed contribution are already deleted in cascade
-        // when this event is processed (foreign key "on delete cascade"), so a
-        // store still present in the table is referenced by another
-        // contribution and its file must be kept.
-        /** @var \Doctrine\DBAL\Connection $connection */
-        $connection = $this->getServiceLocator()->get('Omeka\Connection');
-        $storeds = $connection
-            ->executeQuery('SELECT DISTINCT `store` FROM `contribution_file`')
-            ->fetchFirstColumn();
-
-        // First responsibility: move the files of the removed contribution to
-        // the trash. This is the only part tied to the event.
         $entity = $event->getTarget();
-        $proposal = $entity->getProposal();
-        foreach ($proposal['media'] ?? [] as $mediaFiles) {
-            foreach ($mediaFiles['file'] ?? [] as $mediaFile) {
-                if (isset($mediaFile['proposed']['store'])) {
-                    $storeName = (string) $mediaFile['proposed']['store'];
-                    // Forbid path traversal for security.
-                    if (strpos($storeName, '..') !== false || strpos($storeName, '/') === 0) {
-                        continue;
-                    }
-                    // Keep the file when it is still attached to another
-                    // contribution.
-                    if (in_array($storeName, $storeds)) {
-                        continue;
-                    }
-                    $path = $dirPath . '/' . $storeName;
-                    if (is_file($path)) {
-                        $this->trashContributionFile($path, $dirPath, $trashPath);
-                    }
-                }
-            }
+        $stores = [];
+        foreach (\Contribute\File\Trash::proposalStores($entity->getProposal() ?: []) as $store) {
+            $stores[] = $store;
         }
-
-        // Second responsibility: collect the orphan files globally. It is
-        // unrelated to the removed contribution, but there is no periodic task
-        // for now, so it is processed here.
-        // TODO Move the global cleaning to a periodic task (module EasyAdmin).
-        $this->cleanContributionDirectory();
-    }
-
-    /**
-     * Move the orphan files of the directory files/contribution to the trash
-     * and purge the files trashed more than 30 days ago.
-     *
-     * A file is orphan when it is not referenced by any contribution in the
-     * table contribution_file, that is synchronized on each save. The rows of a
-     * removed contribution are deleted in cascade, so its files are collected
-     * here too.
-     */
-    public function cleanContributionDirectory(): void
-    {
-        [$dirPath, $trashPath] = $this->contributionDirectories();
-
-        /** @var \Doctrine\DBAL\Connection $connection */
-        $connection = $this->getServiceLocator()->get('Omeka\Connection');
-        $storeds = $connection
-            ->executeQuery('SELECT DISTINCT `store` FROM `contribution_file`')
-            ->fetchFirstColumn();
-
-        // TODO Scan dir is local store only for now.
-        // Keep the files uploaded less than one hour ago: a concurrent
-        // contribution may have stored its files before its proposal is flushed
-        // in the database, so they look orphan during a short time.
-        $oneHourAgo = time() - 3600;
-        // The hidden files, in particular the protective ".htaccess", are not
-        // contribution files.
-        $files = array_diff(scandir($dirPath) ?: [], ['.', '..']);
-        foreach ($files as $file) {
-            $path = $dirPath . '/' . $file;
-            if (strpos($file, '.') !== 0
-                && !is_dir($path)
-                && is_file($path)
-                && is_writeable($path)
-                && !in_array($file, $storeds)
-                && filemtime($path) < $oneHourAgo
-            ) {
-                $this->trashContributionFile($path, $dirPath, $trashPath);
-            }
-        }
-
-        // Purge the files trashed more than 30 days ago, except the ones that
-        // were attached again to a contribution in the meantime and the hidden
-        // files, in particular the protective ".htaccess".
-        $purgeTime = time() - 30 * 86400;
-        $files = array_diff(scandir($trashPath) ?: [], ['.', '..']);
-        foreach ($files as $file) {
-            $path = $trashPath . '/' . $file;
-            if (strpos($file, '.') !== 0
-                && !is_dir($path)
-                && is_file($path)
-                && is_writeable($path)
-                && !in_array($file, $storeds)
-                && filemtime($path) < $purgeTime
-            ) {
-                @unlink($path);
-            }
+        if ($stores) {
+            $this->getServiceLocator()->get('Omeka\Logger')->notice(
+                'The contribution #{contribution_id} was removed. Its files are kept in files/contribution: {stores}.', // @translate
+                ['contribution_id' => $entity->getId(), 'stores' => implode(', ', $stores)]
+            );
         }
     }
-
-    /**
-     * Get the checked directories for the contribution files and their trash.
-     *
-     * The files are not removed directly, but moved to a trash directory,
-     * purged after 30 days, so any issue in the cleaning logic can be fixed
-     * without loss.
-     *
-     * @return string[] The directory of the contribution files and the trash.
-     * @throws \Omeka\File\Exception\RuntimeException
-     */
-    protected function contributionDirectories(): array
-    {
-        $services = $this->getServiceLocator();
-        $config = $services->get('Config');
-        $basePath = $config['file_store']['local']['base_path'] ?: (OMEKA_PATH . '/files');
-        $dirPath = rtrim($basePath, '/') . '/contribution';
-        $trashPath = rtrim($basePath, '/') . '/contribution_trash';
-        foreach ([$dirPath, $trashPath] as $path) {
-            // The files may be private, so protect them from a direct access.
-            if (!$this->checkDestinationDir($path, true)) {
-                $translator = $services->get('MvcTranslator');
-                $message = new PsrMessage(
-                    'The directory "{directory}" is not writeable.', // @translate
-                    ['directory' => $path]
-                );
-                throw new \Omeka\File\Exception\RuntimeException((string) $message->setTranslator($translator));
-            }
-        }
-        return [$dirPath, $trashPath];
-    }
-
-    /**
-     * Move a file of the directory files/contribution to the trash.
-     */
-    protected function trashContributionFile(string $path, string $dirPath, string $trashPath): void
-    {
-        $relativePath = ltrim(substr($path, strlen($dirPath)), '/');
-        $target = $trashPath . '/' . $relativePath;
-        if (file_exists($target)) {
-            @unlink($path);
-        } elseif (@rename($path, $target)) {
-            // The rename keeps the original modification time, so touch the
-            // file to date the trashing itself for the purge.
-            @touch($target);
-        } else {
-            @unlink($path);
-        }
-    }
-
     /**
      * Get the current url with query string if any.
      *
