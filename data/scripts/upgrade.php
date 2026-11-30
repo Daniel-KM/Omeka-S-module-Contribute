@@ -630,49 +630,34 @@ if (version_compare($oldVersion, '3.4.36', '<')) {
     $messenger->addNotice($message);
 }
 
+// The table indexing the files of the proposals is created in 3.4.39, and
+// again in 3.4.42 when missing.
+$sqlContributionFile = <<<'SQL'
+    CREATE TABLE IF NOT EXISTS `contribution_file` (
+        `id` INT AUTO_INCREMENT NOT NULL,
+        `contribution_id` INT NOT NULL,
+        `store` VARCHAR(190) NOT NULL,
+        `source_name` VARCHAR(1000) DEFAULT NULL,
+        `size` BIGINT DEFAULT NULL,
+        `sha256` CHAR(64) DEFAULT NULL,
+        `created` DATETIME NOT NULL,
+        `removed` DATETIME DEFAULT NULL,
+        INDEX `IDX_contribution_file_contribution` (`contribution_id`),
+        INDEX `contribution_file_store_idx` (`store`),
+        PRIMARY KEY(`id`),
+        CONSTRAINT `FK_contribution_file_contribution` FOREIGN KEY (`contribution_id`) REFERENCES `contribution` (`id`) ON DELETE CASCADE
+    ) DEFAULT CHARACTER SET `utf8mb4` COLLATE `utf8mb4_unicode_ci` ENGINE = `InnoDB`;
+    SQL;
+
 if (version_compare($oldVersion, '3.4.39', '<')) {
     // Add a table to index the files referenced by the proposals, so the
     // cleaning of the directory files/contribution no longer needs to parse the
     // json proposals. It is filled at the end of this upgrade, after the
     // recovery of the missing files.
-    $sql = <<<'SQL'
-        CREATE TABLE IF NOT EXISTS `contribution_file` (
-            `id` INT AUTO_INCREMENT NOT NULL,
-            `contribution_id` INT NOT NULL,
-            `store` VARCHAR(190) NOT NULL,
-            `source_name` VARCHAR(1000) DEFAULT NULL,
-            `size` BIGINT DEFAULT NULL,
-            `sha256` CHAR(64) DEFAULT NULL,
-            `created` DATETIME NOT NULL,
-            INDEX `IDX_contribution_file_contribution` (`contribution_id`),
-            INDEX `contribution_file_store_idx` (`store`),
-            PRIMARY KEY(`id`),
-            CONSTRAINT `FK_contribution_file_contribution` FOREIGN KEY (`contribution_id`) REFERENCES `contribution` (`id`) ON DELETE CASCADE
-        ) DEFAULT CHARACTER SET `utf8mb4` COLLATE `utf8mb4_unicode_ci` ENGINE = `InnoDB`;
-        SQL;
-    $connection->executeStatement($sql);
+    $connection->executeStatement($sqlContributionFile);
 
-    // The recovery of the orphan files of files/original for pending
-    // contributions and the initial fill of the contribution_file index used to
-    // run inline here, but the recursive scan and the hash-based deduplication
-    // time out on sites with a large files/original directory (500 after
-    // ~1 minute of the PHP max_execution_time). They are now dispatched as a
-    // background job, RecoverContributionFiles, so the upgrade returns
-    // immediately and the heavy work runs under a proper worker.
-    $job = $dispatchJobDuringUpgrade(\Contribute\Job\RecoverContributionFiles::class);
-    $message = new PsrMessage(
-        'A background job was dispatched to recover missing files of pending contributions and fill the new "contribution_file" index ({link}job #{job_id}{link_end}, {link_log}logs{link_end}).', // @translate
-        [
-            'link' => sprintf('<a href="%s">', htmlspecialchars($url('admin/id', ['controller' => 'job', 'id' => $job->getId()]))),
-            'job_id' => $job->getId(),
-            'link_end' => '</a>',
-            'link_log' => class_exists('Log\Module', false)
-                ? sprintf('<a href="%1$s">', htmlspecialchars($url('admin/default', ['controller' => 'log'], ['query' => ['job_id' => $job->getId()]])))
-                : sprintf('<a href="%1$s" target="_blank" rel="noopener noreferrer">', htmlspecialchars($url('admin/id', ['controller' => 'job', 'action' => 'log', 'id' => $job->getId()]))),
-        ]
-    );
-    $message->setEscapeHtml(false);
-    $messenger->addSuccess($message);
+    // The recovery of the missing files and the fill of the index are done
+    // by the job dispatched in the upgrade to 3.4.42.
 }
 
 if (version_compare($oldVersion, '3.4.41', '<')) {
@@ -707,3 +692,90 @@ $this->recommendSpamGuard();
 
 // Recommend to convert the data of the module Collecting when it is active.
 $this->recommendCollectingConversion();
+
+if (version_compare($oldVersion, '3.4.42', '<')) {
+    // The table may be missing when the upgrade to 3.4.39 was skipped.
+    $connection->executeStatement($sqlContributionFile);
+
+    // Keep the files removed or replaced by the contributors in the index.
+    $columns = $connection->executeQuery('SHOW COLUMNS FROM `contribution_file` LIKE "removed"')->fetchFirstColumn();
+    if (!$columns) {
+        $connection->executeStatement('ALTER TABLE `contribution_file` ADD `removed` DATETIME DEFAULT NULL AFTER `created`');
+    }
+
+    // The previous jobs of recovery could assign a file to the wrong
+    // contribution and remove the orphan files. The new job restores only the
+    // files with the same hash by a copy and never removes nor moves a file:
+    // the files found by date are only listed, to be checked. The content is
+    // checked to list the files assigned to the wrong contribution.
+    $job = $dispatchJobDuringUpgrade(\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'check_content' => true]);
+    $message = new PsrMessage(
+        'A background job was dispatched to check the files of the contributions, to restore the missing ones from identical copies and to fill the index of the files ({link}job #{job_id}{link_end}, {link_log}logs{link_end}). No file is removed. Check the report in files/contribution_report: the candidate files found by date and the files whose content does not match their contribution are only listed. The candidates can be restored by the task "Repair" of the module EasyAdmin.', // @translate
+        [
+            'link' => sprintf('<a href="%s">', htmlspecialchars($url('admin/id', ['controller' => 'job', 'id' => $job->getId()]))),
+            'job_id' => $job->getId(),
+            'link_end' => '</a>',
+            'link_log' => class_exists('Log\Module', false)
+                ? sprintf('<a href="%1$s">', htmlspecialchars($url('admin/default', ['controller' => 'log'], ['query' => ['job_id' => $job->getId()]])))
+                : sprintf('<a href="%1$s" target="_blank" rel="noopener noreferrer">', htmlspecialchars($url('admin/id', ['controller' => 'job', 'action' => 'log', 'id' => $job->getId()]))),
+        ]
+    );
+    $message->setEscapeHtml(false);
+    $messenger->addSuccess($message);
+
+    // The module is no more displayed via the events in the resource pages
+    // when the theme manages the resource page blocks, so check if the blocks
+    // of the module are placed in each site where the module was displayed,
+    // according to its placement and to the module BlocksDisposition.
+    $placementSettings = [];
+    $isBlocksDispositionActive = (bool) $connection->fetchOne('SELECT `is_active` FROM `module` WHERE `id` = "BlocksDisposition"');
+    $siteSetting = fn (int $siteId, string $name) => json_decode((string) $connection->fetchOne(
+        'SELECT `value` FROM `site_setting` WHERE `site_id` = ? AND `id` = ?',
+        [$siteId, $name]
+    ), true);
+    $moduleConfig = $this->getConfig()['resource_page_block_layouts'] ?? [];
+    $blockNames = array_keys(($moduleConfig['invokables'] ?? []) + ($moduleConfig['factories'] ?? []));
+    $themeManager = $services->get('Omeka\Site\ThemeManager');
+    $listBlocks = function ($blocks) use (&$listBlocks): array {
+        if (!is_array($blocks)) {
+            return is_string($blocks) ? [$blocks] : [];
+        }
+        $result = [];
+        foreach ($blocks as $value) {
+            $result = array_merge($result, $listBlocks($value));
+        }
+        return $result;
+    };
+    $sitesWithoutBlocks = [];
+    foreach ($connection->executeQuery('SELECT `id`, `slug`, `theme` FROM `site`')->fetchAllAssociative() as $site) {
+        $theme = $themeManager->getTheme($site['theme']);
+        if (!$theme
+            || !method_exists($theme, 'isConfigurableResourcePageBlocks')
+            || !$theme->isConfigurableResourcePageBlocks()
+        ) {
+            continue;
+        }
+        if ($placementSettings
+            && !array_filter(array_map(fn ($name) => $siteSetting((int) $site['id'], $name), $placementSettings))
+        ) {
+            continue;
+        }
+        if ($isBlocksDispositionActive
+            && !in_array(__NAMESPACE__, (array) $siteSetting((int) $site['id'], 'blocksdisposition_item_show'), true)
+        ) {
+            continue;
+        }
+        $themeSettings = $siteSetting((int) $site['id'], 'theme_settings_' . $site['theme']) ?: [];
+        $siteBlocks = $themeSettings['resource_page_blocks'] ?? $theme->getConfigSpec()['resource_page_blocks'] ?? [];
+        if (!array_intersect($blockNames, $listBlocks($siteBlocks))) {
+            $sitesWithoutBlocks[] = $site['slug'];
+        }
+    }
+    if ($sitesWithoutBlocks) {
+        $message = new \Common\Stdlib\PsrMessage(
+            'The theme of these sites manages the resource page blocks, so the module is no more displayed via the events in the resource pages, but its blocks are not placed: {sites}. Add the blocks of the module in the resource pages of these sites, if needed.', // @translate
+            ['sites' => implode(', ', $sitesWithoutBlocks)]
+        );
+        $messenger->addError($message);
+    }
+}
