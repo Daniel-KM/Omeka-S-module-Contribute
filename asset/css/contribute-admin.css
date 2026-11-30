@@ -19,22 +19,25 @@
     #contributions .property {
         display: inherit;
     }
-    #resource-contributions .actions {
-        float: right;
-    }
-    #resource-contributions.empty,
-    #resource-contributions+.no-resources {
-        display: none;
-    }
-    #resource-contributions.empty+.no-resources {
-        display: block;
-        padding: 0 24px;
-    }
-    #resource-contributions.empty+.no-resources:before {
-        content: "\f044"; /* far fa-edit */
-    }
-    #resource-contributions tr.delete {
-        background-color: #fcc;
+    #resource-contributions {
+        & .actions {
+            float: right;
+        }
+        &.empty,
+        & +.no-resources {
+            display: none;
+        }
+        &.empty+.no-resources {
+            display: block;
+            padding: 0 24px;
+        }
+        &.empty+.no-resources:before {
+            content: "\f044";
+            /* far fa-edit */;
+        }
+        & tr.delete {
+            background-color: #fcc;
+        }
     }
     .contributions tr.warning {
         background-color: #fff3cd;
@@ -48,86 +51,96 @@
         font-size: 0.7em;
     }
 
-    .contribution table .resource-name {
-        display: inline-block;
-        vertical-align: bottom;
-        margin-left: .5em;
-        opacity: .5;
-    }
-    .contribution table .resource-link .resource-name {
-        margin-left: 0;
-        opacity: 1;
+    .contribution {
+        & table {
+            & .resource-name {
+                display: inline-block;
+                vertical-align: bottom;
+                margin-left: .5em;
+                opacity: .5;
+            }
+            & .resource-link .resource-name {
+                margin-left: 0;
+                opacity: 1;
+            }
+        }
     }
 
     .contributions .contribution-public {
         font-style: italic;
     }
 
-    .contribution .no-action,
-    .contribution .single.actions {
-        float: right;
-    }
-    .contribution .no-action span::before,
-    .contribution .single.actions a::before {
+    .contribution {
+        & .no-action,
+        & .single.actions {
+            float: right;
+        }
+        & .no-action span::before,
+        & .single.actions a::before {
+        }
     }
     .actions .fa-spin::before {
         text-align: center;
         display: inline-block;
         /* position: fixed; */
     }
-    .contribution .o-icon-users,
-    .contribution .no-action::before {
-        width: 24px;
-        height: 24px;
-        line-height: 24px;
-        vertical-align: top;
-        border: 0;
-        box-shadow: none;
-        opacity: .5;
-        text-align: inherit;
-    }
-    .contribution.meta-group .single.actions,
-    .contribution.meta-group .no-action::before {
-        float: right;
+    .contribution {
+        & .o-icon-users,
+        & .no-action::before {
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            vertical-align: top;
+            border: 0;
+            box-shadow: none;
+            opacity: .5;
+            text-align: inherit;
+        }
+        &.meta-group .single.actions,
+        &.meta-group .no-action::before {
+            float: right;
+        }
     }
 
-    tr.contribution .actions {
-        float: right;
-        display: flex;
-        align-items: center;
-        gap: 2px;
-    }
-    tr.contribution .actions li {
-        display: flex;
-        margin: 0;
-        padding: 0;
-    }
-    /* Normalize every action (submitted flag span, toggle/dialog buttons,
-       edit/delete/more links) to the same square box so the icons align and the
-       spacing between them is even. */
-    tr.contribution .actions .no-action,
-    tr.contribution .actions .single-action,
-    tr.contribution .actions > li > a {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        margin: 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        box-shadow: none;
-        line-height: 24px;
-    }
-    /* Center the glyph whether it is on the element itself (links) or on a
-       nested span (buttons and the flag). */
-    tr.contribution .actions .no-action::before,
-    tr.contribution .actions .single-action::before,
-    tr.contribution .actions > li > a::before,
-    tr.contribution .actions .fas::before {
-        width: 100%;
-        text-align: center;
+    tr.contribution {
+        & .actions {
+            float: right;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            & li {
+                display: flex;
+                margin: 0;
+                padding: 0;
+            }
+            /* Normalize every action (submitted flag span, toggle/dialog buttons,
+               edit/delete/more links) to the same square box so the icons align and the
+               spacing between them is even. */
+            & .no-action,
+            & .single-action,
+            & > li > a {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;
+                height: 24px;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                box-shadow: none;
+                line-height: 24px;
+            }
+            /* Center the glyph whether it is on the element itself (links) or on a
+               nested span (buttons and the flag). */
+            & .no-action::before,
+            & .single-action::before,
+            & > li > a::before,
+            & .fas::before {
+                width: 100%;
+                text-align: center;
+            }
+        }
     }
 
     .contribution.meta-group span,
@@ -137,99 +150,104 @@
         word-wrap: break-word;
     }
 
-    .contribution .resource-name.item-set::before {
-        content: ""; /* item set */
-    }
-    .contribution .resource-name.item::before {
-        content: ""; /* item */
-    }
-    .contribution .resource-name.media::before {
-        content: ""; /* media */
-    }
-    .contribution .o-icon-not-submitted::before {
-        color: #A91919;
-        content: ""; /* bookmark */
-        opacity: 0.5;
-    }
-    .contribution .o-icon-submitted::before {
-        color: #2A7D2A;
-        content: ""; /* bookmark */
-        opacity: 0.5;
-    }
-    .contribution .o-icon-not-undertaken::before {
-        color: #A91919;
-        content: ""; /* question */
-    }
-    .contribution .o-icon-undertaken::before {
-        color: #2A7D2A;
-        content: ""; /* inbox */
-    }
-    .contribution .o-icon-undetermined::before {
-        color: #FFA500;
-        content: ""; /* question */
-    }
-    .contribution .o-icon-not-validated::before {
-        color: #A91919;
-        content: ""; /* cancel */
-    }
-    .contribution .o-icon-validated::before {
-        color: #2A7D2A;
-        content: ""; /* check */
-    }
-    .contribution .o-icon-proposed::before {
-        color: #FFA500;
-        content: ""; /* question */
-    }
-    .contribution .o-icon-approve::before {
-        color: #2A7D2A;
-        content: ""; /* check */
-    }
-    .contribution .o-icon-not-approve::before {
-        color: #A91919;
-        content: ""; /* cancel */
-    }
-    .contribution .o-icon-validate-value::before {
-        color: #FFA500;
-        content: "\f359"; /* arrow left */
-    }
-    .contribution .o-icon-validate-value.no-right::before {
-        color: #FFA500;
-        content: "\f359"; /* arrow left */
-    }
-    .contribution .o-icon-validated-value::before {
-        color: #2A7D2A;
-        content: ""; /* check */
-    }
-    .contribution .o-icon-not-validated-value::before {
-        color: #A91919;
-        content: ""; /* cancel */
-    }
-    .contribution .o-icon-expire-token::before {
-        color: #2A7D2A;
-        content: ""; /* clock */
-    }
-    .contribution .o-icon-expired-token::before {
-        color: #A91919;
-        content: ""; /* clock */
-        opacity: 0.4;
-    }
-    .contribution .o-icon-no-token::before {
-        color: #2A7D2A;
-        content: ""; /* infinity */
-        opacity: 0.4;
-    }
-    .contribution .o-icon-unknown-value::before,
-    .contribution .o-icon-not-validable-value::before {
-        color: #FF8800;
-        content: ""; /* exclamation */
-    }
-    .contribution .o-icon-undefined::before {
-        color: #A91919;
-        content: ""; /* exclamation */
-    }
-    .contribution .o-icon-none::before {
-        color: #FFFFFF;
-        content: "";
+    .contribution {
+        & .resource-name.item-set::before {
+            content: "";
+            /* item set */;
+        }
+        & .resource-name.item::before {
+            content: "";
+            /* item */;
+        }
+        & .resource-name.media::before {
+            content: "";
+            /* media */;
+        }
+        & .o-icon-not-submitted::before {
+            color: #A91919;
+            content: ""; /* bookmark */
+            opacity: 0.5;
+        }
+        & .o-icon-submitted::before {
+            color: #2A7D2A;
+            content: ""; /* bookmark */
+            opacity: 0.5;
+        }
+        & .o-icon-not-undertaken::before {
+            color: #A91919;
+            content: ""; /* question */
+        }
+        & .o-icon-undertaken::before {
+            color: #2A7D2A;
+            content: ""; /* inbox */
+        }
+        & .o-icon-undetermined::before {
+            color: #FFA500;
+            content: ""; /* question */
+        }
+        & .o-icon-not-validated::before {
+            color: #A91919;
+            content: ""; /* cancel */
+        }
+        & .o-icon-validated::before {
+            color: #2A7D2A;
+            content: ""; /* check */
+        }
+        & .o-icon-proposed::before {
+            color: #FFA500;
+            content: ""; /* question */
+        }
+        & .o-icon-approve::before {
+            color: #2A7D2A;
+            content: ""; /* check */
+        }
+        & .o-icon-not-approve::before {
+            color: #A91919;
+            content: ""; /* cancel */
+        }
+        & .o-icon-validate-value::before {
+            color: #FFA500;
+            content: "\f359"; /* arrow left */
+        }
+        & .o-icon-validate-value.no-right::before {
+            color: #FFA500;
+            content: "\f359"; /* arrow left */
+        }
+        & .o-icon-validated-value::before {
+            color: #2A7D2A;
+            content: ""; /* check */
+        }
+        & .o-icon-not-validated-value::before {
+            color: #A91919;
+            content: ""; /* cancel */
+        }
+        & .o-icon-expire-token::before {
+            color: #2A7D2A;
+            content: ""; /* clock */
+        }
+        & .o-icon-expired-token::before {
+            color: #A91919;
+            content: ""; /* clock */
+            opacity: 0.4;
+        }
+        & .o-icon-no-token::before {
+            color: #2A7D2A;
+            content: ""; /* infinity */
+            opacity: 0.4;
+        }
+        & .o-icon-unknown-value::before,
+        & .o-icon-not-validable-value::before {
+            color: #FF8800;
+            content: ""; /* exclamation */
+        }
+        & .o-icon-undefined::before {
+            color: #A91919;
+            content: ""; /* exclamation */
+        }
+        & .o-icon-none::before {
+            color: #FFFFFF;
+            content: "";
+        }
     }
 
     .contribution-medias-label {
@@ -241,92 +259,107 @@
         opacity: 0.7;
     }
 
-    .contribution .contribution-email,
-    .contribution .contribution-date,
-    .contribution .contribution-date-modified {
-        opacity: 0.6;
-    }
-    .contribution .contribution-id {
-        opacity: 0.4;
-    }
-    .contribution .original-value {
-        opacity: 0.6;
-    }
-    .contribution .remove-value {
-       text-decoration: line-through;
+    .contribution {
+        & .contribution-email,
+        & .contribution-date,
+        & .contribution-date-modified {
+            opacity: 0.6;
+        }
+        & .contribution-id {
+            opacity: 0.4;
+        }
+        & .original-value {
+            opacity: 0.6;
+        }
+        & .remove-value {
+            text-decoration: line-through;
+        }
     }
 
     /* Modal */
     /* Modal background */
-    .create_contribute .modal {
-        display: none; /* Hidden by default */
-        position: fixed; /* Stay in place */
-        z-index: 1; /* Sit on top */
-        padding-top: 100px; /* Location of the box */
-        left: 0;
-        top: 0;
-        width: 100%; /* Full width */
-        height: 100%; /* Full height */
-        overflow: auto; /* Enable scroll if needed */
-        background-color: rgb(0,0,0); /* Fallback color */
-        background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
-    }
-    /* Modal content */
-    .create_contribute .modal-content {
-        background-color: #fefefe;
-        margin: auto;
-        padding: 20px;
-        border: 1px solid #888;
-        width: 60%;
-    }
-    /* Modal close button */
-    .create_contribute .close {
-        color: #aaaaaa;
-        float: right;
-        font-size: 28px;
-        font-weight: bold;
-    }
-    .create_contribute .close:hover,
-    .create_contribute .close:focus {
-        color: #000;
-        text-decoration: none;
-        cursor: pointer;
-    }
-
-    .resource-details .contribution dd {
-        margin-left: 0;
-        opacity: .5;
-    }
-    .resource-details .contribution dt {
-        margin-bottom: .5em;
+    .create_contribute {
+        & .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1; /* Sit on top */
+            padding-top: 100px; /* Location of the box */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgb(0,0,0); /* Fallback color */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
+        }
+        /* Modal content */
+        & .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 60%;
+        }
+        /* Modal close button */
+        & .close {
+            color: #aaaaaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            &:hover,
+            &:focus {
+                color: #000;
+                text-decoration: none;
+                cursor: pointer;
+            }
+        }
     }
 
-    .contributions.browse .sidebar label {
-        margin: 0 0 0 0;
-        padding: 0 24px 0 0;
+    .resource-details {
+        & .contribution {
+            & dd {
+                margin-left: 0;
+                opacity: .5;
+            }
+            & dt {
+                margin-bottom: .5em;
+            }
+        }
     }
-    .contributions.browse .sidebar label::after {
-        top: initial;
-    }
-    .contributions.browse .sidebar .meta-group.contribution {
-        flex-direction: column;
-        justify-content: normal;
-    }
-    .contributions.browse .sidebar .meta-group.contribution .contribution {
-        /* padding-left: 12px; */
-    }
-    .contributions.browse .sidebar .meta-group.contribution .contribution dt {
-        width: inherit;
+
+    .contributions.browse {
+        & .sidebar {
+            & label {
+                margin: 0 0 0 0;
+                padding: 0 24px 0 0;
+                &::after {
+                    top: initial;
+                }
+            }
+            & .meta-group.contribution {
+                flex-direction: column;
+                justify-content: normal;
+                & .contribution {
+                    /* padding-left: 12px;
+                    */;
+                }
+                & .contribution dt {
+                    width: inherit;
+                }
+            }
+        }
     }
 }
 
 @media screen and (max-width: 640px) {
-    fieldset.section>#resource-contributions.empty+.no-resources {
-        display: none;
-    }
-    fieldset.section.mobile-active>#resource-contributions.empty+.no-resources {
-        display: block;
-        margin-top: 48px;
+    fieldset.section {
+        & >#resource-contributions.empty+.no-resources {
+            display: none;
+        }
+        &.mobile-active>#resource-contributions.empty+.no-resources {
+            display: block;
+            margin-top: 48px;
+        }
     }
 }
 
