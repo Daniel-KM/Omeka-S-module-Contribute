@@ -725,7 +725,7 @@ class Module extends AbstractModule
 
         $tasks = [
             'contribute_files_check' => 'Contribute: Check the files of the contributions (report only)', // @translate
-            'contribute_files_repair' => 'Contribute: Repair the files of the contributions (restore the missing files, never remove any file)', // @translate
+            'contribute_files_repair' => 'Contribute: Repair the files of the contributions (restore the missing files, by hash or by date confirmed by content, never remove any file)', // @translate
             'contribute_files_repair_media' => 'Contribute: Repair the files of the contributions and create the missing media of the validated contributions', // @translate
         ];
         $connection = $this->getServiceLocator()->get('Omeka\Connection');
@@ -765,8 +765,8 @@ class Module extends AbstractModule
         $jobs = [
             'contribute_convert_collecting' => [\Contribute\Job\ConvertCollecting::class, []],
             'contribute_files_check' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'check', 'check_content' => true, 'check_media_hashes' => true]],
-            'contribute_files_repair' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair']],
-            'contribute_files_repair_media' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'create_media' => true]],
+            'contribute_files_repair' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'restore_by_date' => true]],
+            'contribute_files_repair_media' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'restore_by_date' => true, 'create_media' => true]],
         ];
         $process = $event->getParam('process');
         if (isset($jobs[$process])) {

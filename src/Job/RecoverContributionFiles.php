@@ -22,6 +22,9 @@ use Omeka\Job\AbstractJob;
  * - trash_orphans: in repair mode, move the files of files/contribution that
  *   are used by no contribution to files/contribution_trash.
  * - check_media_hashes: check the hash of the original file of each media.
+ * - restore_by_date: in repair mode, restore a missing file without recorded
+ *   hash when it is the single candidate by date, confirmed by its content.
+ *   Else, it is only listed as a candidate.
  *
  * A missing file is restored only when its content is certain: same hash than
  * the recorded one, or, without recorded hash, single candidate of a single
@@ -83,6 +86,11 @@ class RecoverContributionFiles extends AbstractJob
     protected $counts = [];
 
     /**
+     * @var bool
+     */
+    protected $restoreByDate = false;
+
+    /**
      * @var string|null
      */
     protected $pdfinfo;
@@ -113,6 +121,7 @@ class RecoverContributionFiles extends AbstractJob
         $checkContent = !empty($this->getArg('check_content'));
         $trashOrphans = $this->repair && !empty($this->getArg('trash_orphans'));
         $checkMediaHashes = !empty($this->getArg('check_media_hashes'));
+        $this->restoreByDate = $this->repair && !empty($this->getArg('restore_by_date'));
 
         // The content is used to confirm a file recovered by date, and to list
         // the suspect files when asked. Without pdftotext, only the number of
@@ -340,8 +349,10 @@ class RecoverContributionFiles extends AbstractJob
             $contribution = $contributions[$missing['contribution']];
             $target = 'contribution/' . $missing['store'];
             $confirmation = $this->confirm($match['orphan'], $contribution, $missing);
-            if ($confirmation === true) {
+            if ($confirmation === true && $this->restoreByDate) {
                 $this->restore($match['orphan'], $target, 'restored by date, confirmed by content', $contribution);
+            } elseif ($confirmation === true) {
+                $this->add('candidate confirmed', $contribution, $target, 'A single file matches the date and the content: check it, then restore it with the repair by date.', $match['orphan']); // @translate
             } else {
                 $this->add('candidate', $contribution, $target, $confirmation === false
                     ? 'A single file matches the date, but not the content: check it before attaching it.' // @translate
