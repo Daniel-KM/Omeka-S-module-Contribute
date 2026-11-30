@@ -28,7 +28,7 @@ if ($isSiteRequest) {
 }
 
 // TODO Remove use of services in view.
-$baseUrlFiles = $site->getServiceLocator()->get('Config')['file_store']['local']['base_uri'] ?: rtrim($url('top'), '/') . '/files';
+$baseUrlFiles = $contribution->getServiceLocator()->get('Config')['file_store']['local']['base_uri'] ?: rtrim($url('top'), '/') . '/files';
 
 $varsBase = [
     'site' => $site,
