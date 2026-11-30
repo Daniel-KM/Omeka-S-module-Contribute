@@ -1196,4 +1196,29 @@ class ContributionController extends AbstractActionController
     {
         return $this->sendContributionFile($this->params('id'), (string) $this->params()->fromQuery('store'));
     }
+
+    /**
+     * Download a report of the check of the files, for administrators only.
+     */
+    public function reportAction()
+    {
+        $user = $this->identity();
+        $services = $this->getEvent()->getApplication()->getServiceManager();
+        if (!$user || !$services->get('Omeka\Acl')->isAdminRole($user->getRole())) {
+            throw new \Omeka\Mvc\Exception\PermissionDeniedException();
+        }
+
+        $filename = basename((string) $this->params()->fromQuery('file'));
+        if (!preg_match('~^contribution-files-[\w-]+\.tsv$~', $filename)) {
+            throw new \Omeka\Mvc\Exception\NotFoundException();
+        }
+
+        $basePath = $services->get('Config')['file_store']['local']['base_path'] ?: (OMEKA_PATH . '/files');
+        $baseDir = $basePath . '/contribution_report';
+        $response = $this->sendFilePrivate($baseDir . '/' . $filename, $baseDir, ['content_type' => 'text/tab-separated-values']);
+        if (!$response) {
+            throw new \Omeka\Mvc\Exception\NotFoundException();
+        }
+        return $response;
+    }
 }

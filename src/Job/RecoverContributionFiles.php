@@ -315,6 +315,18 @@ class RecoverContributionFiles extends AbstractJob
             }
         }
 
+        // A file moved to the trash by a previous version keeps its store name,
+        // that is random and unique, so it is the missing file.
+        foreach ($missings as $key => $missing) {
+            $trashed = 'contribution_trash/' . $missing['store'];
+            if (isset($this->files[$trashed])
+                && (empty($missing['sha256']) || $this->hash($trashed) === $missing['sha256'])
+            ) {
+                $this->restore($trashed, 'contribution/' . $missing['store'], 'restored from trash', $contributions[$missing['contribution']]);
+                unset($missings[$key]);
+            }
+        }
+
         // Search the missing files with a recorded hash in all directories.
         $withoutHash = [];
         foreach ($missings as $key => $missing) {
@@ -481,17 +493,23 @@ class RecoverContributionFiles extends AbstractJob
     }
 
     /**
-     * Check that the original file of each media exists, and restore it from an
-     * identical copy.
+     * Check that the original file of each media of the items created by the
+     * contributions exists, and restore it from an identical copy.
+     *
+     * The other media are checked by the module Easy Admin.
      */
     protected function checkMediaFiles(bool $checkHashes): void
     {
         $medias = $this->connection->executeQuery(
-            'SELECT `id`, `item_id`, `storage_id`, `extension`, `sha256`, `size` FROM `media` WHERE `has_original` = 1 AND `storage_id` IS NOT NULL'
+            'SELECT `media`.`id`, `media`.`item_id`, `media`.`storage_id`, `media`.`extension`, `media`.`sha256`, `media`.`size`, GROUP_CONCAT(DISTINCT `contribution`.`id` ORDER BY `contribution`.`id` SEPARATOR ", ") AS `contribution_ids`
+            FROM `media`
+            INNER JOIN `contribution` ON `contribution`.`resource_id` = `media`.`item_id`
+            WHERE `media`.`has_original` = 1 AND `media`.`storage_id` IS NOT NULL
+            GROUP BY `media`.`id`'
         )->fetchAllAssociative();
         foreach ($medias as $media) {
             $path = 'original/' . $media['storage_id'] . (strlen((string) $media['extension']) ? '.' . $media['extension'] : '');
-            $row = ['item' => (int) $media['item_id'], 'media' => (int) $media['id']];
+            $row = ['id' => $media['contribution_ids'], 'item' => (int) $media['item_id'], 'media' => (int) $media['id']];
             if (isset($this->files[$path])) {
                 if ($checkHashes && $media['sha256'] && $this->hash($path) !== strtolower($media['sha256'])) {
                     $found = $this->findByHash($media['sha256'], $media['size'] === null ? null : (int) $media['size']);
@@ -580,13 +598,14 @@ class RecoverContributionFiles extends AbstractJob
             $contribution = $removed ? ['id' => (int) $removed['contribution_id']] : null;
             $category = $removed ? 'removed by contributor' : 'orphan';
             $detail = $removed
-                ? sprintf('Former file of the contribution, removed or replaced by the contributor on %s (%s).', $removed['removed'], $removed['source_name'] ?: '-') // @translate
+                ? 'Former file of the contribution, removed or replaced by the contributor on %1$s (%2$s).' // @translate
                 : 'The file is used by no contribution.'; // @translate
+            $args = $removed ? [$removed['removed'], $removed['source_name'] ?: '-'] : [];
             $target = $trash && $file['mtime'] < $limit ? $trash->move($relativePath) : null;
             if ($target) {
-                $this->add($category . ', moved to trash', $contribution, $relativePath, $detail, substr($target, strlen($this->basePath) + 1));
+                $this->add($category . ' moved to trash', $contribution, $relativePath, $detail, substr($target, strlen($this->basePath) + 1), $args);
             } else {
-                $this->add($category, $contribution, $relativePath, $detail);
+                $this->add($category, $contribution, $relativePath, $detail, null, $args);
             }
         }
     }
@@ -630,7 +649,13 @@ class RecoverContributionFiles extends AbstractJob
     protected function restore(string $source, string $target, string $category, ?array $contribution): void
     {
         if (!$this->repair) {
-            $this->add('restorable: ' . $category, $contribution, $target, 'The file can be restored by the repair.', $source); // @translate
+            $restorables = [
+                'restored by hash' => 'restorable by hash',
+                'restored by date, confirmed by content' => 'restorable by date, confirmed by content',
+                'media restored by hash' => 'media restorable by hash',
+                'restored from trash' => 'restorable from trash',
+            ];
+            $this->add($restorables[$category] ?? 'restorable', $contribution, $target, 'The file can be restored by the repair.', $source); // @translate
             return;
         }
         $targetPath = $this->basePath . '/' . $target;
@@ -802,7 +827,10 @@ class RecoverContributionFiles extends AbstractJob
         return new Trash($this->basePath, fn (string $dir): bool => (bool) $directoryManager->checkDestinationDir($dir, true));
     }
 
-    protected function add(string $category, ?array $contribution, string $path, string $detail, ?string $other = null): void
+    /**
+     * @param string $detail A translatable message, formatted with the args.
+     */
+    protected function add(string $category, ?array $contribution, string $path, string $detail, ?string $other = null, array $args = []): void
     {
         $this->counts[$category] = ($this->counts[$category] ?? 0) + 1;
         $this->rows[] = [
@@ -813,20 +841,83 @@ class RecoverContributionFiles extends AbstractJob
             $path,
             $other ?? '',
             $detail,
+            $args,
+        ];
+    }
+
+    /**
+     * Get the translatable labels of the categories of the report.
+     */
+    public static function categoryLabels(): array
+    {
+        return [
+            'candidate' => 'candidate', // @translate
+            'candidate confirmed' => 'candidate confirmed by content', // @translate
+            'changed' => 'changed file', // @translate
+            'file not published' => 'file not published', // @translate
+            'lost' => 'lost file', // @translate
+            'media changed' => 'media changed', // @translate
+            'media created' => 'media created', // @translate
+            'media not created' => 'media not created', // @translate
+            'media restorable by hash' => 'media restorable by hash', // @translate
+            'media restored by hash' => 'media restored by hash', // @translate
+            'media without file' => 'media without file', // @translate
+            'not restored' => 'not restored', // @translate
+            'orphan' => 'orphan', // @translate
+            'orphan moved to trash' => 'orphan moved to trash', // @translate
+            'removed by contributor' => 'removed by the contributor', // @translate
+            'removed by contributor moved to trash' => 'removed by the contributor, moved to trash', // @translate
+            'restorable' => 'restorable', // @translate
+            'restorable by date, confirmed by content' => 'restorable by date, confirmed by content', // @translate
+            'restorable by hash' => 'restorable by hash', // @translate
+            'restorable from trash' => 'restorable from the trash', // @translate
+            'restored from trash' => 'restored from the trash', // @translate
+            'restored by date, confirmed by content' => 'restored by date, confirmed by content', // @translate
+            'restored by hash' => 'restored by hash', // @translate
+            'same content' => 'same content', // @translate
+            'shared file' => 'shared file', // @translate
+            'suspect' => 'suspect file', // @translate
+            'suspect media' => 'suspect media', // @translate
+            'unsafe store' => 'unsafe store', // @translate
+            'validated without file' => 'validated without file', // @translate
+            'validated without media' => 'validated without media', // @translate
         ];
     }
 
     protected function finish(): void
     {
-        $directoryManager = $this->getServiceLocator()->get('Common\DirectoryManager');
+        $services = $this->getServiceLocator();
+        $translator = $services->get('MvcTranslator');
+        $labels = static::categoryLabels();
+        $directoryManager = $services->get('Common\DirectoryManager');
         $dir = $this->basePath . '/contribution_report';
+        // The report contains private data, so the fallback is the temp dir
+        // of the server, not a public directory.
+        if ($this->rows && !$directoryManager->checkDestinationDir($dir, true)) {
+            $dir = rtrim($services->get('Config')['temp_dir'] ?? '', '/') ?: sys_get_temp_dir();
+            $this->logger->warn(
+                'The report is written in the temporary directory {directory}: check the rights of the directory files/contribution_report.', // @translate
+                ['directory' => $dir]
+            );
+        }
         $reportPath = null;
-        if ($this->rows && $directoryManager->checkDestinationDir($dir, true)) {
+        if ($this->rows && is_dir($dir) && is_writeable($dir)) {
             $reportPath = $dir . '/contribution-files-' . date('Ymd-His') . '-job' . $this->job->getId() . '-' . ($this->repair ? 'repair' : 'check') . '.tsv';
             $handle = fopen($reportPath, 'w');
             if ($handle) {
-                fputcsv($handle, ['category', 'contribution', 'item', 'media', 'file', 'other file', 'detail'], "\t", '"', '');
+                fputcsv($handle, [
+                    $translator->translate('Category'), // @translate
+                    $translator->translate('Contribution'), // @translate
+                    $translator->translate('Item'), // @translate
+                    $translator->translate('Media'), // @translate
+                    $translator->translate('File'), // @translate
+                    $translator->translate('Other file'), // @translate
+                    $translator->translate('Detail'), // @translate
+                ], "\t", '"', '');
                 foreach ($this->rows as $row) {
+                    $args = array_pop($row);
+                    $row[0] = $translator->translate($labels[$row[0]] ?? $row[0]);
+                    $row[6] = $row[6] === '' ? '' : vsprintf($translator->translate($row[6]), $args);
                     fputcsv($handle, $row, "\t", '"', '');
                 }
                 fclose($handle);
@@ -838,16 +929,38 @@ class RecoverContributionFiles extends AbstractJob
         ksort($this->counts);
         $summary = [];
         foreach ($this->counts as $category => $count) {
-            $summary[] = $category . ': ' . $count;
+            $summary[] = $translator->translate($labels[$category] ?? $category) . ' : ' . $count;
+        }
+        // The report in the protected directory is downloadable by the admins.
+        $link = '';
+        if ($reportPath && strpos($reportPath, $this->basePath . '/contribution_report/') === 0) {
+            try {
+                $url = $this->getServiceLocator()->get('ViewHelperManager')->get('url');
+                $link = sprintf('<a href="%s">', htmlspecialchars($url('admin/contribution/default', ['action' => 'report'], ['query' => ['file' => basename($reportPath)]])));
+            } catch (\Throwable $e) {
+                $link = '';
+            }
         }
         $this->logger->notice(
-            'Check of the files of the contributions done ({mode}): {summary}. Report: {report}.', // @translate
+            'Check of the files of the contributions done ({mode}): {summary}.', // @translate
             [
                 'mode' => $this->repair ? 'repair' : 'check',
-                'summary' => $summary ? implode(', ', $summary) : 'no issue',
-                'report' => $reportPath ?? '-',
+                'summary' => $summary ? implode(', ', $summary) : $translator->translate('no issue'), // @translate
             ]
         );
+        // In a separate short message, because a long message is truncated
+        // without its links in the list of the logs.
+        if ($reportPath) {
+            $this->logger->notice(
+                'Report: {link}{report}{link_end}.', // @translate
+                [
+                    'link' => $link,
+                    // Display the path relative to the directory of the files.
+                    'report' => strpos($reportPath, $this->basePath . '/') === 0 ? 'files/' . substr($reportPath, strlen($this->basePath) + 1) : $reportPath,
+                    'link_end' => $link ? '</a>' : '',
+                ]
+            );
+        }
 
         $byCategory = [];
         foreach ($this->rows as $row) {
@@ -858,7 +971,7 @@ class RecoverContributionFiles extends AbstractJob
         foreach ($byCategory as $category => $ids) {
             $this->logger->info(
                 'Contributions "{category}": {ids}.', // @translate
-                ['category' => $category, 'ids' => implode(', ', $ids)]
+                ['category' => $translator->translate($labels[$category] ?? $category), 'ids' => implode(', ', $ids)]
             );
         }
     }
