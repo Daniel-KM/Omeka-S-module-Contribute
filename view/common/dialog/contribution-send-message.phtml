@@ -9,8 +9,11 @@
 
 $plugins = $this->getHelperPluginManager();
 $translate = $plugins->get('translate');
+$formRow = $plugins->get('formRow');
 
 $form->prepare();
+
+$copyNames = ['myself', 'cc', 'bcc', 'reply'];
 ?>
 
 <dialog id="dialog-contribute-send" class="popup popup-dialog dialog-form dialog-send-message dialog-contribute" aria-labelledby="dialog-contribute-send-heading">
@@ -25,7 +28,21 @@ $form->prepare();
             <div class="dialog-contents">
                 <h2 id="dialog-contribute-send-heading" class="dialog-heading"><?= $translate('Send message to contributor') ?></h2>
                 <div class="dialog-body">
-                    <?= $this->form($form) ?>
+                    <?= $this->form()->openTag($form) ?>
+                    <?php foreach ($form->getElements() as $element):
+                        $name = $element->getName();
+                        if (in_array($name, $copyNames, true)) continue;
+                        if ($name === 'submit'): ?>
+                    <details class="send-message-copies">
+                        <summary><?= $translate('Copies and reply-to') ?></summary>
+                        <?php foreach ($copyNames as $copyName): ?>
+                        <?= $formRow($form->get($copyName)) ?>
+                        <?php endforeach; ?>
+                    </details>
+                        <?php endif; ?>
+                    <?= $formRow($element) ?>
+                    <?php endforeach; ?>
+                    <?= $this->form()->closeTag() ?>
                 </div>
             </div>
         </div>

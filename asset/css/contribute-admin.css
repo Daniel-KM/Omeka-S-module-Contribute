@@ -334,6 +334,12 @@
     display: inline-block;
 }
 
+/* Normalize.css sets "display: block", which hides the marker. */
+.send-message-copies > summary {
+    display: list-item;
+    cursor: pointer;
+}
+
 /* Fix for Omeka S < 4.2 until Common 3.4.98. */
 #sidebar-search > .sidebar-content {
     display: flex;
