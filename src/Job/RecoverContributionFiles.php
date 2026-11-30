@@ -884,11 +884,65 @@ class RecoverContributionFiles extends AbstractJob
         ];
     }
 
+    /**
+     * Write the report with the module Spreadsheet, that displays it in a table.
+     */
+    protected function finishWithSpreadsheet(\Spreadsheet\Stdlib\Registry $registry): void
+    {
+        $translator = $this->getServiceLocator()->get('MvcTranslator');
+        $labels = static::categoryLabels();
+        $columns = [
+            ['key' => 'category', 'label' => 'Category'], // @translate
+            ['key' => 'contribution', 'label' => 'Contribution', 'type' => 'api:contributions'], // @translate
+            ['key' => 'item', 'label' => 'Item', 'type' => 'item'], // @translate
+            ['key' => 'media', 'label' => 'Media', 'type' => 'media'], // @translate
+            ['key' => 'file', 'label' => 'File'], // @translate
+            ['key' => 'other_file', 'label' => 'Other file'], // @translate
+            ['key' => 'detail', 'label' => 'Detail'], // @translate
+        ];
+        foreach ($columns as &$column) {
+            $column['header'] = $translator->translate($column['label']);
+        }
+        unset($column);
+
+        $mode = $this->repair ? 'repair' : 'check';
+        $writer = $registry->createWriter('Contribute', 'contribution_files_' . $mode, $columns, $this->job, 'report', 'Contribution files (' . $mode . ')');
+        foreach ($this->rows as $row) {
+            $args = array_pop($row);
+            $row[0] = $translator->translate($labels[$row[0]] ?? $row[0]);
+            $row[6] = $row[6] === '' ? '' : vsprintf($translator->translate($row[6]), $args);
+            $writer->writeRow($row);
+        }
+        $meta = $writer->close();
+
+        $this->logSummary();
+        $this->logger->notice(
+            'Report ({count} rows): {link}{report}{link_end}.', // @translate
+            [
+                'count' => $meta['rows'],
+                'link' => sprintf('<a href="%s">', htmlspecialchars($this->getServiceLocator()->get('ViewHelperManager')->get('url')(
+                    'admin/spreadsheet/output',
+                    ['module' => 'Contribute', 'file' => $meta['file']]
+                ))),
+                'report' => $meta['file'],
+                'link_end' => '</a>',
+            ]
+        );
+        $this->logByCategory();
+    }
+
     protected function finish(): void
     {
         $services = $this->getServiceLocator();
         $translator = $services->get('MvcTranslator');
         $labels = static::categoryLabels();
+
+        // The module Spreadsheet displays the report in a table.
+        if ($this->rows && $services->has('Spreadsheet\Registry')) {
+            $this->finishWithSpreadsheet($services->get('Spreadsheet\Registry'));
+            return;
+        }
+
         $directoryManager = $services->get('Common\DirectoryManager');
         $dir = $this->basePath . '/contribution_report';
         // The report contains private data, so the fallback is the temp dir
@@ -926,11 +980,6 @@ class RecoverContributionFiles extends AbstractJob
             }
         }
 
-        ksort($this->counts);
-        $summary = [];
-        foreach ($this->counts as $category => $count) {
-            $summary[] = $translator->translate($labels[$category] ?? $category) . ' : ' . $count;
-        }
         // The report in the protected directory is downloadable by the admins.
         $link = '';
         if ($reportPath && strpos($reportPath, $this->basePath . '/contribution_report/') === 0) {
@@ -941,13 +990,7 @@ class RecoverContributionFiles extends AbstractJob
                 $link = '';
             }
         }
-        $this->logger->notice(
-            'Check of the files of the contributions done ({mode}): {summary}.', // @translate
-            [
-                'mode' => $this->repair ? 'repair' : 'check',
-                'summary' => $summary ? implode(', ', $summary) : $translator->translate('no issue'), // @translate
-            ]
-        );
+        $this->logSummary();
         // In a separate short message, because a long message is truncated
         // without its links in the list of the logs.
         if ($reportPath) {
@@ -962,6 +1005,31 @@ class RecoverContributionFiles extends AbstractJob
             );
         }
 
+        $this->logByCategory();
+    }
+
+    protected function logSummary(): void
+    {
+        $translator = $this->getServiceLocator()->get('MvcTranslator');
+        $labels = static::categoryLabels();
+        ksort($this->counts);
+        $summary = [];
+        foreach ($this->counts as $category => $count) {
+            $summary[] = $translator->translate($labels[$category] ?? $category) . ' : ' . $count;
+        }
+        $this->logger->notice(
+            'Check of the files of the contributions done ({mode}): {summary}.', // @translate
+            [
+                'mode' => $this->repair ? 'repair' : 'check',
+                'summary' => $summary ? implode(', ', $summary) : $translator->translate('no issue'), // @translate
+            ]
+        );
+    }
+
+    protected function logByCategory(): void
+    {
+        $translator = $this->getServiceLocator()->get('MvcTranslator');
+        $labels = static::categoryLabels();
         $byCategory = [];
         foreach ($this->rows as $row) {
             if ($row[1] !== '') {
