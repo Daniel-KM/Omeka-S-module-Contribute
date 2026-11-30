@@ -4,6 +4,8 @@ namespace Contribute\Api\Adapter;
 
 use Common\Api\Adapter\CommonAdapterTrait;
 use Common\Stdlib\PsrMessage;
+use Contribute\Entity\Contribution;
+use Contribute\File\Trash;
 use Doctrine\ORM\Query\Expr\Comparison;
 use Doctrine\ORM\QueryBuilder;
 use Omeka\Api\Adapter\AbstractEntityAdapter;
@@ -429,7 +431,7 @@ class ContributionAdapter extends AbstractEntityAdapter
             $validated = is_numeric($validated) || is_bool($validated) ? (bool) (int) $validated : null;
             $proposal = empty($data['o-module-contribute:proposal'])
                 ? []
-                : $this->uploadProposedFiles($data['o-module-contribute:proposal']);
+                : $this->uploadProposedFiles($data['o-module-contribute:proposal'], null, (bool) $request->getOption('allowSharedStores'));
             $entity
                 ->setResource($resource)
                 ->setToken($token)
@@ -474,7 +476,7 @@ class ContributionAdapter extends AbstractEntityAdapter
             if ($this->shouldHydrate($request, 'o-module-contribute:proposal', $data)) {
                 $proposal = empty($data['o-module-contribute:proposal'])
                     ? []
-                    : $this->uploadProposedFiles($data['o-module-contribute:proposal']);
+                    : $this->uploadProposedFiles($data['o-module-contribute:proposal'], $entity, (bool) $request->getOption('allowSharedStores'));
                 $entity
                     ->setProposal($proposal);
             }
@@ -539,13 +541,53 @@ class ContributionAdapter extends AbstractEntityAdapter
     /**
      * Upload files and store the path in the proposal.
      */
-    protected function uploadProposedFiles(array $proposal): array
+    protected function uploadProposedFiles(array $proposal, ?Contribution $contribution = null, bool $allowSharedStores = false): array
     {
         $services = $this->getServiceLocator();
         $basePath = $services->get('Config')['file_store']['local']['base_path'] ?: (OMEKA_PATH . '/files');
+
+        // A store kept from the form must be a file of this contribution or a
+        // file of nobody: else a contributor may attach the file of another
+        // one, for example with a hidden field or a form resubmitted after a
+        // navigation.
+        $ownStores = $contribution ? Trash::proposalStores($contribution->getProposal() ?: []) : [];
+        $isForeignStore = function (string $store) use ($services, $contribution, $ownStores, $allowSharedStores): bool {
+            if (!Trash::isSafeName($store)) {
+                return true;
+            }
+            if ($allowSharedStores || in_array($store, $ownStores, true)) {
+                return false;
+            }
+            return (bool) $services->get('Omeka\Connection')->executeQuery(
+                'SELECT 1 FROM `contribution_file` WHERE `store` = ? AND `contribution_id` <> ? LIMIT 1',
+                [$store, $contribution ? (int) $contribution->getId() : 0]
+            )->fetchOne();
+        };
+        $rejectStore = function (string $store) use ($services, $contribution): void {
+            $services->get('Omeka\Logger')->warn(
+                'The file "{store}" belongs to another contribution and cannot be attached to the contribution #{contribution_id}.', // @translate
+                ['store' => $store, 'contribution_id' => $contribution ? $contribution->getId() : '-']
+            );
+        };
+
+        foreach (is_array($proposal['file'] ?? null) ? $proposal['file'] : [] as $fileKey => $fileData) {
+            $store = is_array($fileData) ? ($fileData['proposed']['store'] ?? null) : null;
+            if (is_string($store) && $store !== '' && $isForeignStore($store)) {
+                $rejectStore($store);
+                unset($proposal['file'][$fileKey]['proposed']['store']);
+            }
+        }
+
         foreach ($proposal['media'] ?? [] as $key => $mediaFiles) {
             $proposal['media'][$key]['file'] = empty($mediaFiles['file']) ? [] : array_values($mediaFiles['file']);
             foreach ($proposal['media'][$key]['file'] as $fileKey => $mediaFile) {
+                if (!empty($mediaFile['proposed']['store'])
+                    && $isForeignStore((string) $mediaFile['proposed']['store'])
+                ) {
+                    $rejectStore((string) $mediaFile['proposed']['store']);
+                    unset($proposal['media'][$key]['file'][$fileKey]);
+                    continue;
+                }
                 if (!empty($mediaFile['proposed']['store'])) {
                     // Complete the size and the hash from the stored file when
                     // they are missing, in particular when the store is kept
