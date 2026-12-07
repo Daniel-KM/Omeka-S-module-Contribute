@@ -834,17 +834,28 @@ class RecoverContributionFiles extends AbstractJob
         if (!$this->pdfinfo || strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)) !== 'pdf') {
             return null;
         }
+        [$text, $pages] = static::pdfContent($this->basePath . '/' . $relativePath, $this->pdfinfo, $this->pdftotext);
+        return static::matchContent($text, $pages, $contribution['creators'], $contribution['title'], $file['pages'] ?? null);
+    }
+
+    /**
+     * Get the text of the first pages and the metadata of a pdf, and its pages.
+     *
+     * @return array The text and the number of pages, or null.
+     */
+    public static function pdfContent(string $filepath, string $pdfinfo, ?string $pdftotext): array
+    {
         // The errors of a damaged or protected pdf are not logged.
         $run = function (string $command): string {
             $output = [];
             exec($command . ' 2>/dev/null', $output, $code);
             return $code === 0 ? implode("\n", $output) : '';
         };
-        $path = escapeshellarg($this->basePath . '/' . $relativePath);
-        $info = $run($this->pdfinfo . ' ' . $path);
+        $path = escapeshellarg($filepath);
+        $info = $run($pdfinfo . ' ' . $path);
         $pages = preg_match('~^Pages:\s*(\d+)~m', $info, $matches) ? (int) $matches[1] : null;
-        $text = $this->pdftotext ? $run($this->pdftotext . ' -l 3 ' . $path . ' -') : '';
-        return static::matchContent($text . ' ' . $info, $pages, $contribution['creators'], $contribution['title'], $file['pages'] ?? null);
+        $text = $pdftotext ? $run($pdftotext . ' -l 3 ' . $path . ' -') : '';
+        return [$text . ' ' . $info, $pages];
     }
 
     /**
@@ -1188,7 +1199,7 @@ class RecoverContributionFiles extends AbstractJob
         return $files;
     }
 
-    protected static function proposedValues(array $proposal, string $term): array
+    public static function proposedValues(array $proposal, string $term): array
     {
         $values = [];
         foreach (is_array($proposal[$term] ?? null) ? $proposal[$term] : [] as $value) {

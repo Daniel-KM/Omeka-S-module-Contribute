@@ -2,6 +2,7 @@
 
 namespace Contribute\Api\Representation;
 
+use Contribute\Job\RecoverContributionFiles;
 use DateTime;
 use Omeka\Api\Exception;
 use Omeka\Api\Representation\AbstractEntityRepresentation;
@@ -822,6 +823,17 @@ class ContributionRepresentation extends AbstractEntityRepresentation
             $data['o:source'] = $sourceName !== '' ? $sourceName : $store;
             $data['store'] = $store !== '' ? $store : null;
             $data['sha256'] = $proposedFile['sha256'] ?? null;
+            // Without recorded hash, the file may not be the uploaded one, so
+            // its content is compared with the contribution.
+            if (empty($data['sha256'])) {
+                $mainProposal = $this->proposal();
+                $pages = $proposal['bibo:numPages'][0]['proposed']['@value'] ?? null;
+                $data['content_check'] = [
+                    'creators' => RecoverContributionFiles::proposedValues($mainProposal, 'dcterms:creator'),
+                    'title' => RecoverContributionFiles::proposedValues($mainProposal, 'dcterms:title')[0] ?? '',
+                    'pages' => is_numeric($pages) ? (int) $pages : null,
+                ];
+            }
         }
 
         // Clean data for the special keys.

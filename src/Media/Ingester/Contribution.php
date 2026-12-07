@@ -2,11 +2,16 @@
 
 namespace Contribute\Media\Ingester;
 
+use Common\Stdlib\PsrMessage;
 use Contribute\File\Contribution as FileContribution;
+use Contribute\Job\RecoverContributionFiles;
+use Laminas\Log\Logger;
 use Laminas\View\Renderer\PhpRenderer;
 use Omeka\Api\Request;
 use Omeka\Entity\Media;
 use Omeka\Media\Ingester\IngesterInterface;
+use Omeka\Mvc\Controller\Plugin\Messenger;
+use Omeka\Stdlib\Cli;
 use Omeka\Stdlib\ErrorStore;
 
 class Contribution implements IngesterInterface
@@ -16,9 +21,27 @@ class Contribution implements IngesterInterface
      */
     protected $fileContribution;
 
-    public function __construct(FileContribution $fileContribution)
+    /**
+     * @var \Omeka\Stdlib\Cli
+     */
+    protected $cli;
+
+    /**
+     * @var \Laminas\Log\Logger
+     */
+    protected $logger;
+
+    /**
+     * @var \Omeka\Mvc\Controller\Plugin\Messenger
+     */
+    protected $messenger;
+
+    public function __construct(FileContribution $fileContribution, Cli $cli, Logger $logger, Messenger $messenger)
     {
         $this->fileContribution = $fileContribution;
+        $this->cli = $cli;
+        $this->logger = $logger;
+        $this->messenger = $messenger;
     }
 
     public function getLabel()
@@ -71,6 +94,18 @@ class Contribution implements IngesterInterface
             $media->setSource($tempFile->getSourceName());
         }
 
+        // A file without recorded hash may not be the uploaded one, so it is
+        // published only when its content does not contradict the contribution.
+        if (!empty($data['content_check']) && empty($data['validateOnly']) && $this->isOtherContent($tempFile->getTempPath(), $data['content_check'])) {
+            $media->setIsPublic(false);
+            $message = new PsrMessage(
+                'The content of the file "{file}" does not match the contribution (pages, creator, title): the media is private, check it.', // @translate
+                ['file' => $sourceName ?: $data['store']]
+            );
+            $this->logger->warn($message->getMessage(), $message->getContext());
+            $this->messenger->addWarning($message);
+        }
+
         // When the contribution is only validated (on submission), the resource
         // is not persisted, so don't store the original file and the
         // thumbnails, that would be orphan files. The file metadata are still
@@ -91,6 +126,19 @@ class Contribution implements IngesterInterface
             $deleteTempFile,
             $hydrateFileMetadataOnStoreOriginalFalse
         );
+    }
+
+    /**
+     * Check if the content of a pdf contradicts the contribution.
+     */
+    protected function isOtherContent(string $filepath, array $check): bool
+    {
+        $pdfinfo = $this->cli->getCommandPath('pdfinfo');
+        if (!$pdfinfo || mime_content_type($filepath) !== 'application/pdf') {
+            return false;
+        }
+        [$text, $pages] = RecoverContributionFiles::pdfContent($filepath, $pdfinfo, $this->cli->getCommandPath('pdftotext') ?: null);
+        return RecoverContributionFiles::matchContent($text, $pages, $check['creators'] ?? [], (string) ($check['title'] ?? ''), $check['pages'] ?? null) === false;
     }
 
     public function form(PhpRenderer $view, array $options = [])
