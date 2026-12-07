@@ -156,10 +156,11 @@ class RecoverContributionFiles extends AbstractJob
             );
         }
 
-        $this->logger->notice(
-            'Check of the files of the contributions: mode {mode}.', // @translate
-            ['mode' => $this->repair ? 'repair' : 'check']
-        );
+        if ($this->repair) {
+            $this->logger->notice('Repair of the files of the contributions started.'); // @translate
+        } else {
+            $this->logger->notice('Check of the files of the contributions started.'); // @translate
+        }
 
         $this->inventory();
         $contributions = $this->loadContributions();
@@ -528,6 +529,11 @@ class RecoverContributionFiles extends AbstractJob
                 // The work may be published as a reworked file (renamed,
                 // converted, with a cover…): the media matches the contribution.
                 $isPublished = $medias && $checkContent && $this->hasMediaMatchingContent($medias, $contribution, $withoutMedia[0]);
+                $matches = [];
+                foreach ($withoutMedia as $file) {
+                    $matches[$file['store']] = $medias ? null : $this->confirm('contribution/' . $file['store'], $contribution, $file);
+                }
+                $hasWork = count($withoutMedia) > 1 && in_array(true, $matches, true);
                 foreach ($withoutMedia as $file) {
                     $path = 'contribution/' . $file['store'];
                     if ($isPublished) {
@@ -540,8 +546,12 @@ class RecoverContributionFiles extends AbstractJob
                     }
                     // With several files, only the work is published, not the
                     // attachments (authorizations, forms…).
-                    $match = $this->confirm($path, $contribution, $file);
+                    $match = $matches[$file['store']];
                     $isWork = count($withoutMedia) === 1 ? $match !== false : $match === true;
+                    if (!$isWork && $hasWork) {
+                        $this->add('file not published', $contribution, $path, 'This file does not match the work: it may be an attachment (authorization, form…), so it is not published.'); // @translate
+                        continue;
+                    }
                     if ($createMedia && $isWork && $this->createMedia($contribution, $file, $match === true)) {
                         continue;
                     }
@@ -1177,18 +1187,35 @@ class RecoverContributionFiles extends AbstractJob
     {
         $translator = $this->getServiceLocator()->get('MvcTranslator');
         $labels = static::categoryLabels();
+        // The counts are files, the lists by category are contributions.
+        $contributions = [];
+        foreach ($this->rows as $row) {
+            if ($row[1] !== '') {
+                $contributions[$row[0]][$row[1]] = true;
+            }
+        }
         ksort($this->counts);
         $summary = [];
         foreach ($this->counts as $category => $count) {
-            $summary[] = $translator->translate($labels[$category] ?? $category) . ' : ' . $count;
+            // Some issues are not related to a contribution (orphan files).
+            $summary[] = isset($contributions[$category])
+                ? sprintf(
+                    $translator->translate('%1$s: %2$d contributions (%3$d files)'), // @translate
+                    $translator->translate($labels[$category] ?? $category),
+                    count($contributions[$category]),
+                    $count
+                )
+                : sprintf(
+                    $translator->translate('%1$s: %2$d files'), // @translate
+                    $translator->translate($labels[$category] ?? $category),
+                    $count
+                );
         }
-        $this->logger->notice(
-            'Check of the files of the contributions done ({mode}): {summary}.', // @translate
-            [
-                'mode' => $this->repair ? 'repair' : 'check',
-                'summary' => $summary ? implode(', ', $summary) : $translator->translate('no issue'), // @translate
-            ]
-        );
+        $summary = $summary ? implode('; ', $summary) : $translator->translate('no issue'); // @translate
+        $message = $this->repair
+            ? 'Repair of the files of the contributions done: {summary}.' // @translate
+            : 'Check of the files of the contributions done: {summary}.'; // @translate
+        $this->logger->notice($message, ['summary' => $summary]);
     }
 
     protected function logByCategory(): void
@@ -1201,10 +1228,16 @@ class RecoverContributionFiles extends AbstractJob
                 $byCategory[$row[0]][$row[1]] = $row[1];
             }
         }
+        ksort($byCategory);
         foreach ($byCategory as $category => $ids) {
             $this->logger->info(
-                'Contributions "{category}": {ids}.', // @translate
-                ['category' => $translator->translate($labels[$category] ?? $category), 'ids' => implode(', ', $ids)]
+                '{category}: contributions {contribution_ids} ({count} files).', // @translate
+                [
+                    'category' => $translator->translate($labels[$category] ?? $category),
+                    'count' => $this->counts[$category] ?? count($ids),
+                    // The module Log links each contribution.
+                    'contribution_ids' => implode(', ', $ids),
+                ]
             );
         }
     }
