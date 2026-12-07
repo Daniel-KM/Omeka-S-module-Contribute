@@ -333,6 +333,13 @@ class Module extends AbstractModule
                 // TODO "view" is forwarded to "show" internally (will be removed).
                 ['show', 'view', 'add', 'edit', 'delete', 'delete-confirm', 'submit', 'download']
             )
+            // The form to add is open to all, because the controller checks the
+            // rights and redirects an anonymous visitor to the login page.
+            ->allow(
+                null,
+                ['Contribute\Controller\Site\Contribution'],
+                ['add']
+            )
             ->allow(
                 $contributors,
                 [\Contribute\Api\Adapter\ContributionAdapter::class],

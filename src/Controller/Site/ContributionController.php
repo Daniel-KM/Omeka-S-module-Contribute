@@ -165,9 +165,12 @@ class ContributionController extends AbstractActionController
         // TODO Allow to use a token to add a resource.
         // $token = $this->checkToken($resource);
         $token = null;
-        // Check rights to edit without token.
+        // Check rights to edit without token. An anonymous visitor may have the
+        // rights once logged in.
         if (!$token && !$canEditWithoutToken) {
-            return $this->viewError403();
+            return $user
+                ? $this->viewError403()
+                : $this->redirectToLogin();
         }
 
         $user = $this->identity();
@@ -1002,6 +1005,20 @@ class ContributionController extends AbstractActionController
             $nextQuery = '?next=' . rawurlencode($next);
         }
         return $this->redirect()->toUrl($contribution->siteUrl(null, false, $nextAction, $space === 'guest') . $nextQuery);
+    }
+
+    /**
+     * Redirect to the login page of the site, then back to the current page.
+     */
+    protected function redirectToLogin()
+    {
+        $redirectUrl = $this->getRequest()->getUriString();
+        // The core login and the single sign-on read the url in the session.
+        \Laminas\Session\Container::getDefaultManager()->getStorage()->offsetSet('redirect_url', $redirectUrl);
+        $siteSlug = $this->params()->fromRoute('site-slug');
+        return class_exists('Guest\Module', false) && $siteSlug
+            ? $this->redirect()->toRoute('site/guest/anonymous', ['site-slug' => $siteSlug, 'action' => 'login'], ['query' => ['redirect_url' => $redirectUrl]])
+            : $this->redirect()->toRoute('login', [], ['query' => ['redirect_url' => $redirectUrl]]);
     }
 
     protected function redirectUrl(): string
