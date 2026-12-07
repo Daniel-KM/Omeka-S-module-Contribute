@@ -656,8 +656,8 @@ if (version_compare($oldVersion, '3.4.39', '<')) {
     // recovery of the missing files.
     $connection->executeStatement($sqlContributionFile);
 
-    // The recovery of the missing files and the fill of the index are done
-    // by the job dispatched in the upgrade to 3.4.42.
+    // The check of the files and the fill of the index are done by the job
+    // dispatched in the upgrade to 3.4.43.
 }
 
 if (version_compare($oldVersion, '3.4.41', '<')) {
@@ -702,26 +702,6 @@ if (version_compare($oldVersion, '3.4.42', '<')) {
     if (!$columns) {
         $connection->executeStatement('ALTER TABLE `contribution_file` ADD `removed` DATETIME DEFAULT NULL AFTER `created`');
     }
-
-    // The previous jobs of recovery could assign a file to the wrong
-    // contribution and remove the orphan files. The new job restores only the
-    // files with the same hash by a copy and never removes nor moves a file:
-    // the files found by date are only listed, to be checked. The content is
-    // checked to list the files assigned to the wrong contribution.
-    $job = $dispatchJobDuringUpgrade(\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'check_content' => true]);
-    $message = new PsrMessage(
-        'A background job was dispatched to check the files of the contributions, to restore the missing ones from identical copies and to fill the index of the files ({link}job #{job_id}{link_end}, {link_log}logs{link_end}). No file is removed. Check the report in files/contribution_report: the candidate files found by date and the files whose content does not match their contribution are only listed. The candidates can be restored by the task "Repair" of the module EasyAdmin.', // @translate
-        [
-            'link' => sprintf('<a href="%s">', htmlspecialchars($url('admin/id', ['controller' => 'job', 'id' => $job->getId()]))),
-            'job_id' => $job->getId(),
-            'link_end' => '</a>',
-            'link_log' => class_exists('Log\Module', false)
-                ? sprintf('<a href="%1$s">', htmlspecialchars($url('admin/default', ['controller' => 'log'], ['query' => ['job_id' => $job->getId()]])))
-                : sprintf('<a href="%1$s" target="_blank" rel="noopener noreferrer">', htmlspecialchars($url('admin/id', ['controller' => 'job', 'action' => 'log', 'id' => $job->getId()]))),
-        ]
-    );
-    $message->setEscapeHtml(false);
-    $messenger->addSuccess($message);
 
     // The module is no more displayed via the events in the resource pages
     // when the theme manages the resource page blocks, so check if the blocks
@@ -778,4 +758,30 @@ if (version_compare($oldVersion, '3.4.42', '<')) {
         );
         $messenger->addError($message);
     }
+}
+
+if (version_compare($oldVersion, '3.4.43', '<')) {
+    // The previous jobs of recovery could assign a file to the wrong
+    // contribution and remove the orphan files. So the files are only checked
+    // and indexed: the administrator reads the report, then confirms the
+    // repair from the page of the contributions.
+    // The upgrade may be submitted twice, so the job is dispatched once.
+    require_once dirname(__DIR__, 2) . '/src/Job/RecoverContributionFiles.php';
+    $runningJobId = \Contribute\Job\RecoverContributionFiles::runningJobId($connection);
+    $job = $runningJobId
+        ? $entityManager->find(\Omeka\Entity\Job::class, $runningJobId)
+        : $dispatchJobDuringUpgrade(\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'check', 'check_content' => true, 'sync_index' => true]);
+    $message = new PsrMessage(
+        'A background job was dispatched to check the files of the contributions and to fill the index of the files ({link}job #{job_id}{link_end}, {link_log}logs{link_end}). Nothing is modified. Read the report linked in the logs: when some files can be repaired, a button is displayed in the page of the contributions.', // @translate
+        [
+            'link' => sprintf('<a href="%s">', htmlspecialchars($url('admin/id', ['controller' => 'job', 'id' => $job->getId()]))),
+            'job_id' => $job->getId(),
+            'link_end' => '</a>',
+            'link_log' => class_exists('Log\Module', false)
+                ? sprintf('<a href="%1$s">', htmlspecialchars($url('admin/default', ['controller' => 'log'], ['query' => ['job_id' => $job->getId()]])))
+                : sprintf('<a href="%1$s" target="_blank" rel="noopener noreferrer">', htmlspecialchars($url('admin/id', ['controller' => 'job', 'action' => 'log', 'id' => $job->getId()]))),
+        ]
+    );
+    $message->setEscapeHtml(false);
+    $messenger->addSuccess($message);
 }
