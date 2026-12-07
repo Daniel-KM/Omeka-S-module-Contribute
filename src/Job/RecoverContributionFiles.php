@@ -775,6 +775,11 @@ class RecoverContributionFiles extends AbstractJob
             $this->add('media not created', $contribution, 'contribution/' . $file['store'], $e->getMessage());
             return false;
         }
+        // The check of the media files uses the inventory made before.
+        $original = 'original/' . $media->filename();
+        if (is_file($this->basePath . '/' . $original)) {
+            $this->addFile($original, 'original', (int) filesize($this->basePath . '/' . $original), time(), false);
+        }
         if ($isConfirmed) {
             $this->add('media created', $contribution, 'contribution/' . $file['store'], '', 'media #' . $media->id());
         } else {
