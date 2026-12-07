@@ -463,6 +463,11 @@ class RecoverContributionFiles extends AbstractJob
                     if (!$sha256 && count($medias) >= count($contribution['files'])) {
                         continue;
                     }
+                    // An attachment may be removed after the publication.
+                    if ($medias) {
+                        $this->add('removed after publication', $contribution, $path, 'The file is missing, but the item has media: it may have been removed after the publication.'); // @translate
+                        continue;
+                    }
                     $this->add('validated without file', $contribution, $path, 'The item has no media for this file and the file is missing.'); // @translate
                     continue;
                 }
@@ -472,16 +477,31 @@ class RecoverContributionFiles extends AbstractJob
             // are not published on purpose (forms, authorizations…).
             // An item with other media may publish a reworked file: the media
             // are created only for an item without any media.
-            if (!$hasMedia) {
+            if (!$hasMedia && $withoutMedia) {
+                // The work may be published as a reworked file (renamed,
+                // converted, with a cover…): the media matches the contribution.
+                $isPublished = $medias && $checkContent && $this->hasMediaMatchingContent($medias, $contribution, $withoutMedia[0]);
                 foreach ($withoutMedia as $file) {
+                    $path = 'contribution/' . $file['store'];
+                    if ($isPublished) {
+                        $this->add('published reworked', $contribution, $path, 'The work is published as a reworked file: this file is an attachment or the original version.'); // @translate
+                        continue;
+                    }
                     if ($medias) {
-                        $this->add('file not published', $contribution, 'contribution/' . $file['store'], 'The item has other media: the file may have been replaced by a reworked one or not published on purpose.'); // @translate
+                        $this->add('file not published', $contribution, $path, 'The item has other media: the file may have been replaced by a reworked one or not published on purpose.'); // @translate
                         continue;
                     }
-                    if ($createMedia && $this->createMedia($contribution, $file)) {
+                    // With several files, only the work is published, not the
+                    // attachments (authorizations, forms…).
+                    $match = $this->confirm($path, $contribution, $file);
+                    $isWork = count($withoutMedia) === 1 ? $match !== false : $match === true;
+                    if ($createMedia && $isWork && $this->createMedia($contribution, $file, $match === true)) {
                         continue;
                     }
-                    $this->add('validated without media', $contribution, 'contribution/' . $file['store'], 'The item has no media: it can be created by the repair with the option to create the media.'); // @translate
+                    $this->add('validated without media', $contribution, $path, $isWork
+                        ? 'The item has no media: it can be created by the repair with the option to create the media.' // @translate
+                        : 'The item has no media and the content of the file does not confirm that it is the work: check it.' // @translate
+                    );
                 }
             }
             if (!$hasMatch) {
@@ -679,7 +699,24 @@ class RecoverContributionFiles extends AbstractJob
         $this->add($category, $contribution, $target, '', $source);
     }
 
-    protected function createMedia(array $contribution, array $file): bool
+    /**
+     * Check if a media of the item matches the content of the contribution.
+     */
+    protected function hasMediaMatchingContent(array $medias, array $contribution, array $file): bool
+    {
+        foreach ($medias as $media) {
+            if (!$media['storage_id']) {
+                continue;
+            }
+            $mediaPath = 'original/' . $media['storage_id'] . (strlen((string) $media['extension']) ? '.' . $media['extension'] : '');
+            if (isset($this->files[$mediaPath]) && $this->confirm($mediaPath, $contribution, $file) === true) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected function createMedia(array $contribution, array $file, bool $isConfirmed = true): bool
     {
         try {
             $isPublic = (bool) $this->connection
@@ -697,7 +734,12 @@ class RecoverContributionFiles extends AbstractJob
             $this->add('media not created', $contribution, 'contribution/' . $file['store'], $e->getMessage());
             return false;
         }
-        $this->add('media created', $contribution, 'contribution/' . $file['store'], '', 'media #' . $media->id());
+        if ($isConfirmed) {
+            $this->add('media created', $contribution, 'contribution/' . $file['store'], '', 'media #' . $media->id());
+        } else {
+            $detail = 'The content of the file cannot be checked (not a pdf or no pdfinfo): check that it is the work and not an attachment.'; // @translate
+            $this->add('media created unconfirmed', $contribution, 'contribution/' . $file['store'], $detail, 'media #' . $media->id());
+        }
         return true;
     }
 
@@ -858,6 +900,7 @@ class RecoverContributionFiles extends AbstractJob
             'lost' => 'lost file', // @translate
             'media changed' => 'media changed', // @translate
             'media created' => 'media created', // @translate
+            'media created unconfirmed' => 'media created, content not confirmed', // @translate
             'media not created' => 'media not created', // @translate
             'media restorable by hash' => 'media restorable by hash', // @translate
             'media restored by hash' => 'media restored by hash', // @translate
@@ -865,8 +908,10 @@ class RecoverContributionFiles extends AbstractJob
             'not restored' => 'not restored', // @translate
             'orphan' => 'orphan', // @translate
             'orphan moved to trash' => 'orphan moved to trash', // @translate
+            'published reworked' => 'published as a reworked file', // @translate
             'removed by contributor' => 'removed by the contributor', // @translate
             'removed by contributor moved to trash' => 'removed by the contributor, moved to trash', // @translate
+            'removed after publication' => 'removed after the publication', // @translate
             'restorable' => 'restorable', // @translate
             'restorable by date, confirmed by content' => 'restorable by date, confirmed by content', // @translate
             'restorable by hash' => 'restorable by hash', // @translate

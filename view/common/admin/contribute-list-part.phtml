@@ -79,6 +79,9 @@ unset($proposal['template'], $proposal['media']);
         <div class="values">
 
         <?php foreach ($propositions as $key => $proposition):
+            if (!is_array($proposition['proposed'] ?? null)) {
+                continue;
+            }
             // The original may be missing in old proposals: use the keys of the
             // proposed value.
             if (!is_array($proposition['original'] ?? null)) {
