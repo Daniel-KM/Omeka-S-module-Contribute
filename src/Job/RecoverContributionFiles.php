@@ -1064,10 +1064,18 @@ class RecoverContributionFiles extends AbstractJob
         $translator = $services->get('MvcTranslator');
         $labels = static::categoryLabels();
 
-        // The module Spreadsheet displays the report in a table.
+        // The module Spreadsheet displays the report in a table. Else or on
+        // error, the report is a tsv file.
         if ($this->rows && $services->has('Spreadsheet\Registry')) {
-            $this->finishWithSpreadsheet($services->get('Spreadsheet\Registry'));
-            return;
+            try {
+                $this->finishWithSpreadsheet($services->get('Spreadsheet\Registry'));
+                return;
+            } catch (\Throwable $e) {
+                $this->logger->warn(
+                    'The report cannot be written with the module Spreadsheet, so it is written as a tsv file: {message}', // @translate
+                    ['message' => $e->getMessage()]
+                );
+            }
         }
 
         $directoryManager = $services->get('Common\DirectoryManager');
