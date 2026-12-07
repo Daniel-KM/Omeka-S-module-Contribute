@@ -178,6 +178,57 @@ class ContributionController extends AbstractActionController
             $this->messenger()->addWarning($message);
         }
 
+        // The check of the files is proposed when it was never done, and the
+        // repair only when the last check found issues that it can fix, so the
+        // administrator reads the report before. Nothing is proposed while a
+        // job runs.
+        $formCheckFiles = null;
+        $formRepairFiles = null;
+        $user = $this->identity();
+        $repairable = $this->settings()->get('contribute_files_repairable');
+        $processes = array_filter([
+            'repair' => empty($repairable['repair']) ? null : 'Repair', // @translate
+            'repair_media' => empty($repairable['media']) ? null : 'Repair and create media', // @translate
+        ]);
+        $isFilesAdmin = $user
+            && $this->getEvent()->getApplication()->getServiceManager()->get('Omeka\Acl')->isAdminRole($user->getRole())
+            && !\Contribute\Job\RecoverContributionFiles::runningJobId($this->entityManager->getConnection());
+        if ($isFilesAdmin && $repairable === null) {
+            $formCheckFiles = $this->getForm(ConfirmForm::class);
+            $formCheckFiles
+                ->setAttribute('action', $this->url()->fromRoute('admin/contribution/default', ['action' => 'check-files'], true))
+                ->setAttribute('id', 'confirm-check-files')
+                ->setButtonLabel('Check the files'); // @translate
+        } elseif ($isFilesAdmin && $processes) {
+            $formRepairFiles = $this->getForm(ConfirmForm::class);
+            $formRepairFiles
+                ->setAttribute('action', $this->url()->fromRoute('admin/contribution/default', ['action' => 'repair-files'], true))
+                ->setAttribute('id', 'confirm-repair-files')
+                ->setButtonLabel('Repair the files'); // @translate
+            // A single process is described by a sentence, not by a radio.
+            $formRepairFiles->setOption('processes', $processes);
+            $formRepairFiles->add(count($processes) > 1
+                ? [
+                    'name' => 'process',
+                    'type' => \Laminas\Form\Element\Radio::class,
+                    'options' => [
+                        'label' => 'Process', // @translate
+                        'value_options' => $processes,
+                    ],
+                    'attributes' => [
+                        'id' => 'repair-files-process',
+                        'value' => key($processes),
+                    ],
+                ]
+                : [
+                    'name' => 'process',
+                    'type' => \Laminas\Form\Element\Hidden::class,
+                    'attributes' => [
+                        'value' => key($processes),
+                    ],
+                ], ['priority' => 10]);
+        }
+
         return new ViewModel([
             'contributions' => $contributions,
             'resources' => $contributions,
@@ -185,8 +236,83 @@ class ContributionController extends AbstractActionController
             'formSearch' => $formSearch,
             'formDeleteSelected' => $formDeleteSelected,
             'formDeleteAll' => $formDeleteAll,
+            'formCheckFiles' => $formCheckFiles,
+            'formRepairFiles' => $formRepairFiles,
             'contributionsMissingFiles' => array_keys($missingFiles),
         ]);
+    }
+
+    /**
+     * Check the files of the contributions, for administrators.
+     */
+    public function checkFilesAction()
+    {
+        return $this->dispatchFilesJob([
+            'mode' => 'check',
+            'check_content' => true,
+            'sync_index' => true,
+        ], 'Checking the files of the contributions (job {link_job}#{job_id}{link_end}, {link_log}logs{link_end}). The report is linked in the logs.'); // @translate
+    }
+
+    /**
+     * Repair the files of the contributions after a check, for administrators.
+     */
+    public function repairFilesAction()
+    {
+        $args = [
+            'mode' => 'repair',
+            'check_content' => true,
+            'restore_by_date' => true,
+        ];
+        if ($this->params()->fromPost('process') === 'repair_media') {
+            $args['create_media'] = true;
+        }
+        return $this->dispatchFilesJob($args, 'Repairing the files of the contributions (job {link_job}#{job_id}{link_end}, {link_log}logs{link_end}). The report is linked in the logs.'); // @translate
+    }
+
+    /**
+     * Dispatch a check or a repair of the files after a confirmation.
+     */
+    protected function dispatchFilesJob(array $args, string $successMessage)
+    {
+        $user = $this->identity();
+        if (!$user || !$this->getEvent()->getApplication()->getServiceManager()->get('Omeka\Acl')->isAdminRole($user->getRole())) {
+            throw new \Omeka\Mvc\Exception\PermissionDeniedException();
+        }
+        if (!$this->getRequest()->isPost()) {
+            return $this->redirect()->toRoute(null, ['action' => 'browse'], true);
+        }
+
+        $form = $this->getForm(ConfirmForm::class);
+        $form->setData($this->getRequest()->getPost());
+        if (!$form->isValid()) {
+            $this->messenger()->addFormErrors($form);
+            return $this->redirect()->toRoute(null, ['action' => 'browse'], true);
+        }
+
+        // The button may be clicked twice, so the job is dispatched once.
+        $runningJobId = \Contribute\Job\RecoverContributionFiles::runningJobId($this->entityManager->getConnection());
+        if ($runningJobId) {
+            $this->messenger()->addWarning(new PsrMessage(
+                'A check or a repair of the files is already running (job #{job_id}): wait for its end.', // @translate
+                ['job_id' => $runningJobId]
+            ));
+            return $this->redirect()->toRoute(null, ['action' => 'browse'], true);
+        }
+
+        $job = $this->jobDispatcher()->dispatch(\Contribute\Job\RecoverContributionFiles::class, $args);
+        $urlPlugin = $this->url();
+        $message = new PsrMessage($successMessage, [
+            'link_job' => sprintf('<a href="%s">', htmlspecialchars($urlPlugin->fromRoute('admin/id', ['controller' => 'job', 'id' => $job->getId()]))),
+            'job_id' => $job->getId(),
+            'link_end' => '</a>',
+            'link_log' => class_exists('Log\Module', false)
+                ? sprintf('<a href="%1$s">', htmlspecialchars($urlPlugin->fromRoute('admin/default', ['controller' => 'log'], ['query' => ['job_id' => $job->getId()]])))
+                : sprintf('<a href="%1$s" target="_blank" rel="noopener noreferrer">', htmlspecialchars($urlPlugin->fromRoute('admin/id', ['controller' => 'job', 'action' => 'log', 'id' => $job->getId()]))),
+        ]);
+        $message->setEscapeHtml(false);
+        $this->messenger()->addSuccess($message);
+        return $this->redirect()->toRoute(null, ['action' => 'browse'], true);
     }
 
     public function showAction()

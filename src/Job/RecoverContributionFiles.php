@@ -22,6 +22,7 @@ use Omeka\Job\AbstractJob;
  * - trash_orphans: in repair mode, move the files of files/contribution that
  *   are used by no contribution to files/contribution_trash.
  * - check_media_hashes: check the hash of the original file of each media.
+ * - sync_index: in check mode, fill the index of the files too.
  * - restore_by_date: in repair mode, restore a missing file without recorded
  *   hash when it is the single candidate by date, confirmed by its content.
  *   Else, it is only listed as a candidate.
@@ -89,6 +90,12 @@ class RecoverContributionFiles extends AbstractJob
      * @var array Keys of the report rows, to skip the duplicates.
      */
     protected $rowKeys = [];
+
+    /**
+     * @var array Number of issues that the repair or the creation of media can
+     * fix.
+     */
+    protected $repairable = ['repair' => 0, 'media' => 0];
 
     /**
      * @var array Number of pages by pdf file.
@@ -175,7 +182,7 @@ class RecoverContributionFiles extends AbstractJob
             $this->keepConnection();
         }
 
-        if ($this->repair) {
+        if ($this->repair || !empty($this->getArg('sync_index'))) {
             $this->syncIndex();
         }
 
@@ -538,6 +545,9 @@ class RecoverContributionFiles extends AbstractJob
                     if ($createMedia && $isWork && $this->createMedia($contribution, $file, $match === true)) {
                         continue;
                     }
+                    if ($isWork) {
+                        ++$this->repairable['media'];
+                    }
                     $this->add('validated without media', $contribution, $path, $isWork
                         ? 'The item has no media: it can be created by the repair with the option to create the media.' // @translate
                         : 'The item has no media and the content of the file does not confirm that it is the work: check it.' // @translate
@@ -816,6 +826,19 @@ class RecoverContributionFiles extends AbstractJob
      * @return bool|null Null when the content cannot be checked.
      */
     /**
+     * Get the id of a check or a repair of the files started recently and not
+     * ended, for example after a double click.
+     */
+    public static function runningJobId(\Doctrine\DBAL\Connection $connection): ?int
+    {
+        $id = $connection->executeQuery(
+            'SELECT `id` FROM `job` WHERE `class` = ? AND `status` IN ("starting", "in_progress") AND (`started` IS NULL OR `started` > DATE_SUB(NOW(), INTERVAL 1 HOUR)) ORDER BY `id` DESC LIMIT 1',
+            [static::class]
+        )->fetchOne();
+        return $id ? (int) $id : null;
+    }
+
+    /**
      * Get the number of pages of a pdf file.
      */
     protected function pdfPages(string $relativePath): ?int
@@ -956,6 +979,9 @@ class RecoverContributionFiles extends AbstractJob
             return;
         }
         $this->rowKeys[$key] = true;
+        if (in_array($category, ['candidate confirmed', 'media restorable by hash', 'restorable', 'restorable by date, confirmed by content', 'restorable by hash', 'restorable from trash'], true)) {
+            ++$this->repairable['repair'];
+        }
         $this->counts[$category] = ($this->counts[$category] ?? 0) + 1;
         $this->rows[] = [
             $category,
@@ -1061,6 +1087,10 @@ class RecoverContributionFiles extends AbstractJob
     protected function finish(): void
     {
         $services = $this->getServiceLocator();
+
+        // The page of the contributions proposes the repair only when needed.
+        $services->get('Omeka\Settings')->set('contribute_files_repairable', $this->repairable + ['job_id' => $this->job->getId()]);
+
         $translator = $services->get('MvcTranslator');
         $labels = static::categoryLabels();
 

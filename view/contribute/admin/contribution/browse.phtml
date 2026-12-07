@@ -7,6 +7,8 @@
  * @var \Contribute\Form\QuickSearchForm $formSearch
  * @var \Omeka\Form\ConfirmForm $formDeleteSelected
  * @var \Omeka\Form\ConfirmForm $formDeleteAll
+ * @var \Omeka\Form\ConfirmForm|null $formCheckFiles
+ * @var \Omeka\Form\ConfirmForm|null $formRepairFiles
  * @var int[] $contributionsMissingFiles
  */
 
@@ -63,6 +65,12 @@ $userIsAllowedToCreateResource = $this->userIsAllowed(\Omeka\Api\Adapter\ItemAda
 </div>
 
 <div id="page-actions">
+    <?php if ($formCheckFiles): ?>
+    <?= $this->form($formCheckFiles) ?>
+    <?php endif; ?>
+    <?php if ($formRepairFiles): ?>
+    <a class="button sidebar-content" data-sidebar-selector="#sidebar-repair-files"><?= $escape($translate('Repair the files')) ?></a>
+    <?php endif; ?>
 </div>
 
 <?php $this->trigger('view.browse.before'); ?>
@@ -289,6 +297,31 @@ $('#sidebar-delete-all').on('click', 'input[name="confirm-delete-all-check"]', f
     <p><?= $translate('Omeka could not find any contributions.') ?></p>
 </div>
 
+<?php endif; ?>
+
+<?php if ($formRepairFiles): ?>
+<div id="sidebar-repair-files" class="sidebar">
+    <?= $hyperlink('', '#', [
+        'class' => 'sidebar-close o-icon-close',
+        'title' => $translate('Close'),
+    ]) ?>
+    <div class="sidebar-content">
+        <div id="sidebar-confirm">
+            <h3><?= $escape($translate('Repair the files')) ?></h3>
+            <p><?= $escape($translate('Read the report of the last check before: it is linked in the logs of the job.')) ?></p>
+            <?php $processes = $formRepairFiles->getOption('processes'); ?>
+            <?php if (isset($processes['repair'])): ?>
+            <p><?= $escape($translate('The missing files of the contributions are restored from identical copies, or by date when a single candidate is confirmed by its content. The other candidates are only listed. No file is removed.')) ?></p>
+            <?php endif; ?>
+            <?php if (isset($processes['repair_media'])): ?>
+            <p><?= $escape(isset($processes['repair'])
+                ? $translate('"Repair and create media" creates the media of the validated contributions whose item has no media too: only the file confirmed as the work is published, and a media whose content cannot be checked is private.')
+                : $translate('The media of the validated contributions whose item has no media will be created: only the file confirmed as the work is published, and a media whose content cannot be checked is private. No file is removed.')) ?></p>
+            <?php endif; ?>
+            <?= $this->form($formRepairFiles) ?>
+        </div>
+    </div>
+</div>
 <?php endif; ?>
 
 <?= $this->partial('common/quick-search-sidebar', [

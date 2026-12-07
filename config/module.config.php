@@ -292,6 +292,9 @@ return [
             // This setting is hidden. It merges main settings and templates
             // ones for quick check.
             'contribute_config' => [],
+            // This setting is hidden. It counts the issues that the last check
+            // of the files can repair.
+            'contribute_files_repairable' => null,
             // Standard settings.
             'contribute_modes' => [],
             'contribute_filter_user_roles' => [],
