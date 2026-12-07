@@ -457,6 +457,7 @@ class RecoverContributionFiles extends AbstractJob
             $suspects = [];
             $hasMatch = false;
             $withoutMedia = [];
+            $missingFiles = [];
             $hasMedia = false;
             foreach ($contribution['files'] as $file) {
                 $path = 'contribution/' . $file['store'];
@@ -492,15 +493,25 @@ class RecoverContributionFiles extends AbstractJob
                     if (!$sha256 && count($medias) >= count($contribution['files'])) {
                         continue;
                     }
-                    // An attachment may be removed after the publication.
-                    if ($medias) {
-                        $this->add('removed after publication', $contribution, $path, 'The file is missing, but the item has media: it may have been removed after the publication.'); // @translate
-                        continue;
-                    }
-                    $this->add('validated without file', $contribution, $path, 'The item has no media for this file and the file is missing.'); // @translate
+                    $missingFiles[] = $file;
                     continue;
                 }
                 $withoutMedia[] = $file;
+            }
+            // An attachment may be removed after the publication of the work,
+            // but the work itself may be missing when the item has only an
+            // attachment as media.
+            if ($missingFiles) {
+                $isWorkPublished = $hasMedia
+                    || ($medias && $checkContent && $this->hasMediaMatchingContent($medias, $contribution, $missingFiles[0]));
+                foreach ($missingFiles as $file) {
+                    $path = 'contribution/' . $file['store'];
+                    if ($isWorkPublished) {
+                        $this->add('removed after publication', $contribution, $path, 'The file is missing, but the work is published: it may be an attachment removed after the publication.'); // @translate
+                    } else {
+                        $this->add('validated without file', $contribution, $path, 'The item has no media for this file and the file is missing.'); // @translate
+                    }
+                }
             }
             // When a file is published, the other ones are attachments that
             // are not published on purpose (forms, authorizations…).
@@ -757,7 +768,8 @@ class RecoverContributionFiles extends AbstractJob
                 'store' => $file['store'],
                 'o:source' => $file['source'] !== '' ? $file['source'] : $file['store'],
                 'sha256' => $file['sha256'],
-                'o:is_public' => $isPublic,
+                // A file whose content is not confirmed is checked before.
+                'o:is_public' => $isConfirmed && $isPublic,
             ])->getContent();
         } catch (\Throwable $e) {
             $this->add('media not created', $contribution, 'contribution/' . $file['store'], $e->getMessage());
@@ -766,7 +778,7 @@ class RecoverContributionFiles extends AbstractJob
         if ($isConfirmed) {
             $this->add('media created', $contribution, 'contribution/' . $file['store'], '', 'media #' . $media->id());
         } else {
-            $detail = 'The content of the file cannot be checked (not a pdf or no pdfinfo): check that it is the work and not an attachment.'; // @translate
+            $detail = 'The content of the file cannot be checked (not a pdf or no pdfinfo): the media is private, check that it is the work and not an attachment.'; // @translate
             $this->add('media created unconfirmed', $contribution, 'contribution/' . $file['store'], $detail, 'media #' . $media->id());
         }
         return true;
