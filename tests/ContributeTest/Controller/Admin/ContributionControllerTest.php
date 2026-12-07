@@ -378,4 +378,99 @@ class ContributionControllerTest extends AbstractHttpControllerTestCase
         $this->dispatch('/admin/contribution/report?file=contribution-files-absent-' . uniqid() . '.tsv');
         $this->assertResponseStatusCode(404);
     }
+
+    /**
+     * The repair of the files is proposed only when the last check found
+     * issues that it can fix, and it requires a confirmation.
+     */
+    public function testRepairFilesIsProposedOnlyWhenNeeded(): void
+    {
+        $settings = $this->getServiceLocator()->get('Omeka\Settings');
+        $connection = $this->getServiceLocator()->get('Omeka\Connection');
+        $body = function (?array $repairable) use ($settings): string {
+            if ($repairable === null) {
+                $settings->delete('contribute_files_repairable');
+            } else {
+                $settings->set('contribute_files_repairable', $repairable);
+            }
+            $this->reset();
+            $this->loginAdmin();
+            $this->dispatch('/admin/contribution');
+            $this->assertResponseStatusCode(200);
+            return $this->getResponse()->getBody();
+        };
+        try {
+            // Before a first check, the check is proposed.
+            $html = $body(null);
+            $this->assertStringContainsString('confirm-check-files', $html);
+            $this->assertStringNotContainsString('sidebar-repair-files', $html);
+
+            $html = $body([]);
+            $this->assertStringNotContainsString('confirm-check-files', $html);
+            $this->assertStringNotContainsString('sidebar-repair-files', $html);
+            $this->assertStringNotContainsString('sidebar-repair-files', $body(['repair' => 0, 'media' => 0]));
+
+            $html = $body(['repair' => 2, 'media' => 0]);
+            $this->assertStringContainsString('sidebar-repair-files', $html);
+            $this->assertStringContainsString('value="repair"', $html);
+            $this->assertStringNotContainsString('value="repair_media"', $html);
+
+            // A single process is described by a sentence, without radio.
+            $html = $body(['repair' => 0, 'media' => 1]);
+            $this->assertStringContainsString('value="repair_media"', $html);
+            $this->assertStringNotContainsString('value="repair"', $html);
+            $this->assertStringNotContainsString('repair-files-process', $html);
+
+            $html = $body(['repair' => 1, 'media' => 1]);
+            $this->assertStringContainsString('repair-files-process', $html);
+
+            // Without the token of the confirmation, nothing is dispatched.
+            $countRepairs = fn () => (int) $connection->fetchOne(
+                'SELECT COUNT(*) FROM `job` WHERE `class` = ? AND `args` LIKE ?',
+                [\Contribute\Job\RecoverContributionFiles::class, '%"repair"%']
+            );
+            $repairs = $countRepairs();
+            $this->reset();
+            $this->loginAdmin();
+            $this->dispatch('/admin/contribution/repair-files', 'POST', ['confirmform_csrf' => 'wrong']);
+            $this->assertResponseStatusCode(302);
+            $this->assertSame($repairs, $countRepairs());
+        } finally {
+            $settings->delete('contribute_files_repairable');
+        }
+    }
+
+    /**
+     * A check or a repair running is not dispatched again, for example after a
+     * double click.
+     */
+    public function testRunningJobIsDetected(): void
+    {
+        $connection = $this->getServiceLocator()->get('Omeka\Connection');
+        $this->assertNull(\Contribute\Job\RecoverContributionFiles::runningJobId($connection));
+        $connection->executeStatement(
+            'INSERT INTO `job` (`status`, `class`, `args`, `started`) VALUES ("in_progress", ?, ?, NOW())',
+            [\Contribute\Job\RecoverContributionFiles::class, json_encode(['mode' => 'check'])]
+        );
+        $jobId = (int) $connection->lastInsertId();
+        try {
+            $this->assertSame($jobId, \Contribute\Job\RecoverContributionFiles::runningJobId($connection));
+            $connection->executeStatement('UPDATE `job` SET `status` = "completed" WHERE `id` = ?', [$jobId]);
+            $this->assertNull(\Contribute\Job\RecoverContributionFiles::runningJobId($connection));
+        } finally {
+            $connection->executeStatement('DELETE FROM `job` WHERE `id` = ?', [$jobId]);
+        }
+    }
+
+    /**
+     * A contribution without resource is displayed in the filtered list.
+     */
+    public function testShowContributionWithoutResourceRedirectsToTheList(): void
+    {
+        $template = $this->createContributiveTemplate('Show Without Resource Test');
+        $contribution = $this->createContribution(null, ['template' => $template->id()]);
+        $this->dispatch('/admin/contribution/' . $contribution->id());
+        $this->assertResponseStatusCode(302);
+        $this->assertStringEndsWith('/admin/contribution?id=' . $contribution->id(), $this->getResponse()->getHeaders()->get('Location')->getUri());
+    }
 }

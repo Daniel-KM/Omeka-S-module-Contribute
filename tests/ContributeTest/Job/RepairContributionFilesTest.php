@@ -256,11 +256,19 @@ class RepairContributionFilesTest extends AbstractHttpControllerTestCase
 
         $this->repairJob(['mode' => 'repair']);
         $this->assertTrue($this->reportHas($this->lastReport(), 'validated without media', $contribution->id()));
+        // The page of the contributions proposes to create the media.
+        $repairable = $this->getServiceLocator()->get('Omeka\Settings')->get('contribute_files_repairable');
+        $this->assertGreaterThanOrEqual(1, $repairable['media'] ?? 0);
         $this->assertCount(0, $this->api()->read('items', $item->id())->getContent()->media());
 
         $this->repairJob(['mode' => 'repair', 'create_media' => true]);
+        // A text file cannot be checked, so the report warns about it.
+        $rows = $this->lastReport();
+        $this->assertTrue($this->reportHas($rows, 'media created unconfirmed', $contribution->id()));
+        $this->assertFalse($this->reportHas($rows, 'not restored', $contribution->id()), 'The original file of the created media should not be restored again');
         $medias = $this->api()->read('items', $item->id())->getContent()->media();
         $this->assertCount(1, $medias);
+        $this->assertFalse($medias[0]->isPublic(), 'A media whose content is not confirmed should be private');
         $this->assertSame(hash('sha256', $content), $medias[0]->sha256());
         $this->assertFileExists($path, 'The file of the contribution should be kept');
 
@@ -347,5 +355,188 @@ class RepairContributionFilesTest extends AbstractHttpControllerTestCase
         $this->assertTrue($this->reportHas($this->lastReport(), 'restored from trash', $contribution->id()));
         $this->assertStringEqualsFile($path, 'Trashed');
         $this->assertFileExists($trashDir . '/' . $store, 'The trashed file should be kept');
+    }
+
+    /**
+     * Create a minimal pdf with a text on each page.
+     */
+    protected function pdf(string $text, int $pages = 1): string
+    {
+        $stream = 'BT /F1 12 Tf 72 720 Td (' . $text . ') Tj ET';
+        $kids = [];
+        for ($i = 0; $i < $pages; ++$i) {
+            $kids[] = (5 + $i) . ' 0 R';
+        }
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [' . implode(' ', $kids) . '] /Count ' . $pages . ' >>',
+            '<< /Length ' . strlen($stream) . " >>\nstream\n" . $stream . "\nendstream",
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        ];
+        for ($i = 0; $i < $pages; ++$i) {
+            $objects[] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 3 0 R /Resources << /Font << /F1 4 0 R >> >> >>';
+        }
+        $pdf = "%PDF-1.4\n";
+        $offsets = [];
+        foreach ($objects as $index => $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= ($index + 1) . " 0 obj\n" . $object . "\nendobj\n";
+        }
+        $xref = strlen($pdf);
+        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n0000000000 65535 f \n";
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
+        }
+        return $pdf . 'trailer << /Size ' . (count($objects) + 1) . " /Root 1 0 R >>\nstartxref\n" . $xref . "\n%%EOF\n";
+    }
+
+    /**
+     * Create a media of the item from a new stored file.
+     */
+    protected function createMediaFromContent(int $itemId, string $store, string $content): void
+    {
+        $this->createTestFile($store, $content);
+        $this->extraFiles[] = $this->basePath() . '/contribution/' . $store;
+        $this->api()->create('media', [
+            'o:item' => ['o:id' => $itemId],
+            'o:ingester' => 'contribution',
+            'store' => $store,
+            'o:source' => $store,
+            'sha256' => hash('sha256', $content),
+        ]);
+    }
+
+    /**
+     * A work published as a reworked file is not reported as not published.
+     */
+    public function testReworkedPublishedFileIsNotAnIssue(): void
+    {
+        $template = $this->createContributiveTemplate('Repair Reworked Test');
+        $item = $this->createItem([]);
+        $title = 'Biographie culturelle roche gravee samaipata';
+        $this->createMediaFromContent($item->id(), 'repair-reworked-' . uniqid() . '.pdf', $this->pdf('Cover ' . $title));
+
+        $store = 'repair-deposit-' . uniqid() . '.txt';
+        $content = 'Deposit ' . uniqid();
+        $this->createTestFile($store, $content);
+        $proposal = $this->proposalWithFile($template->id(), $store, $content);
+        $proposal['dcterms:title'][0]['proposed']['@value'] = $title;
+        $contribution = $this->createContribution($item, $proposal, ['validated' => true]);
+
+        $this->repairJob(['mode' => 'check']);
+        $this->assertTrue($this->reportHas($this->lastReport(), 'file not published', $contribution->id()));
+
+        $this->repairJob(['mode' => 'check', 'check_content' => true]);
+        $rows = $this->lastReport();
+        $this->assertTrue($this->reportHas($rows, 'published reworked', $contribution->id()));
+        $this->assertFalse($this->reportHas($rows, 'file not published', $contribution->id()));
+    }
+
+    /**
+     * An attachment removed after the publication is not a lost file.
+     */
+    public function testAttachmentRemovedAfterPublication(): void
+    {
+        $template = $this->createContributiveTemplate('Repair Removed Test');
+        $item = $this->createItem([]);
+        $workStore = 'repair-work-' . uniqid() . '.txt';
+        $workContent = 'Work ' . uniqid();
+        $this->createMediaFromContent($item->id(), $workStore, $workContent);
+
+        $files = [];
+        foreach ([[$workStore, $workContent], ['repair-authorization-' . uniqid() . '.docx', 'Authorization']] as [$store, $content]) {
+            $files[] = ['file' => [['original' => ['@value' => null], 'proposed' => ['@value' => basename($store), 'store' => $store, 'size' => strlen($content), 'sha256' => hash('sha256', $content)]]]];
+        }
+        $proposal = $this->proposalWithFile($template->id(), 'unused', '');
+        $proposal['media'] = $files;
+        $contribution = $this->createContribution($item, $proposal, ['validated' => true]);
+
+        $this->repairJob(['mode' => 'check']);
+        $rows = $this->lastReport();
+        $this->assertTrue($this->reportHas($rows, 'removed after publication', $contribution->id()));
+        $this->assertFalse($this->reportHas($rows, 'validated without file', $contribution->id()));
+    }
+
+    /**
+     * A missing work is reported even when the item has another media.
+     */
+    public function testMissingWorkWithAnotherMediaIsReported(): void
+    {
+        $template = $this->createContributiveTemplate('Repair Missing Work Test');
+        $item = $this->createItem([]);
+        $this->createMediaFromContent($item->id(), 'repair-form-' . uniqid() . '.txt', 'Form ' . uniqid());
+
+        $store = 'repair-missing-work-' . uniqid() . '.pdf';
+        $contribution = $this->createContribution($item, $this->proposalWithFile($template->id(), $store, 'Missing work'), ['validated' => true]);
+
+        $this->repairJob(['mode' => 'check']);
+        $rows = $this->lastReport();
+        $this->assertTrue($this->reportHas($rows, 'validated without file', $contribution->id()));
+        $this->assertFalse($this->reportHas($rows, 'removed after publication', $contribution->id()));
+    }
+
+    /**
+     * With several files and no media, only the file confirmed by its content
+     * is published: the attachments are not.
+     */
+    public function testAttachmentsAreNotPublished(): void
+    {
+        $template = $this->createContributiveTemplate('Repair Attachments Test');
+        $item = $this->createItem([]);
+        $files = [];
+        foreach (['memoir', 'authorization'] as $name) {
+            $store = 'repair-' . $name . '-' . uniqid() . '.docx';
+            $content = ucfirst($name) . ' ' . uniqid();
+            $this->createTestFile($store, $content);
+            $files[] = ['original' => ['@value' => null], 'proposed' => ['@value' => $name . '.docx', 'store' => $store, 'size' => strlen($content), 'sha256' => hash('sha256', $content)]];
+        }
+        $proposal = $this->proposalWithFile($template->id(), 'unused', '');
+        $proposal['media'] = [['file' => [$files[0]]], ['file' => [$files[1]]]];
+        $contribution = $this->createContribution($item, $proposal, ['validated' => true]);
+
+        $this->repairJob(['mode' => 'repair', 'create_media' => true]);
+        $this->assertCount(0, $this->api()->read('items', $item->id())->getContent()->media());
+        $this->assertTrue($this->reportHas($this->lastReport(), 'validated without media', $contribution->id()));
+    }
+
+    /**
+     * The files of a contribution without hash are distinguished by their
+     * declared number of pages.
+     */
+    public function testMissingFilesAreDistinguishedByPages(): void
+    {
+        $template = $this->createContributiveTemplate('Repair Pages Test');
+        $stores = [];
+        $files = [];
+        foreach ([1, 3] as $pages) {
+            $store = 'repair-pages-' . $pages . '-' . uniqid() . '.pdf';
+            $stores[$pages] = $store;
+            $files[] = ['file' => [['original' => ['@value' => null], 'proposed' => ['@value' => 'file-' . $pages . '.pdf', 'store' => $store]]], 'bibo:numPages' => [['original' => ['@value' => null], 'proposed' => ['@value' => (string) $pages]]]];
+        }
+        $proposal = $this->proposalWithFile($template->id(), 'unused', '');
+        $proposal['media'] = $files;
+        $proposal['dcterms:creator'] = [['original' => ['@value' => null], 'proposed' => ['@value' => 'Garonnier, Mathilde']]];
+        $contribution = $this->createContribution(null, $proposal);
+
+        // The orphan copies have the date of the contribution. A work of
+        // another student has the same number of pages.
+        $orphans = [];
+        foreach ([1, 3] as $pages) {
+            $orphans[$pages] = $this->basePath() . '/original/repair-orphan-' . $pages . '-' . uniqid() . '.pdf';
+            file_put_contents($orphans[$pages], $this->pdf('Mathilde Garonnier ' . $pages, $pages));
+            $this->extraFiles[] = $orphans[$pages];
+        }
+        $other = $this->basePath() . '/original/repair-orphan-other-' . uniqid() . '.pdf';
+        file_put_contents($other, $this->pdf('Another student', 3));
+        $this->extraFiles[] = $other;
+
+        $this->repairJob(['mode' => 'repair', 'restore_by_date' => true]);
+        foreach ([1, 3] as $pages) {
+            $path = $this->basePath() . '/contribution/' . $stores[$pages];
+            $this->extraFiles[] = $path;
+            $this->assertFileExists($path);
+            $this->assertSame(hash_file('sha256', $orphans[$pages]), hash_file('sha256', $path));
+        }
+        $this->assertFalse($this->reportHas($this->lastReport(), 'candidate', $contribution->id()));
     }
 }

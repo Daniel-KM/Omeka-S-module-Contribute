@@ -86,6 +86,24 @@ class ContributorTest extends AbstractHttpControllerTestCase
         $this->assertStringNotContainsString('name="contributor[', $this->getResponse()->getBody());
     }
 
+    /**
+     * When the contribution requires an account, an anonymous visitor is sent
+     * to the login page, then back to the form.
+     */
+    public function testAnonymousIsRedirectedToLoginWhenAccountIsRequired(): void
+    {
+        $templateId = $this->createOpenTemplate();
+        $this->getServiceLocator()->get('Omeka\Settings')->set('contribute_modes', ['user']);
+
+        $url = '/s/' . $this->site->slug() . '/item/add?template=' . $templateId;
+        $this->dispatchUnauthenticated($url);
+        $this->assertResponseStatusCode(302);
+        $location = $this->getResponse()->getHeaders()->get('Location')->getUri();
+        $this->assertMatchesRegularExpression('~/(guest/)?login\?~', $location);
+        $this->assertStringContainsString('redirect_url=', $location);
+        $this->assertStringContainsString('/item/add?template', urldecode($location));
+    }
+
     public function testFormDoesNotAskIdentifiedUser(): void
     {
         $templateId = $this->createOpenTemplate();
