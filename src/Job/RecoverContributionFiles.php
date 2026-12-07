@@ -86,6 +86,16 @@ class RecoverContributionFiles extends AbstractJob
     protected $counts = [];
 
     /**
+     * @var array Keys of the report rows, to skip the duplicates.
+     */
+    protected $rowKeys = [];
+
+    /**
+     * @var array Number of pages by pdf file.
+     */
+    protected $pages = [];
+
+    /**
      * @var bool
      */
     protected $restoreByDate = false;
@@ -372,12 +382,31 @@ class RecoverContributionFiles extends AbstractJob
                     $match['orphan']);
             }
         }
+        $usedOrphans = [];
         foreach ($result['ambiguous'] as $missingKey => $orphanKeys) {
             $missing = $withoutHash[$missingKey];
             $contribution = $contributions[$missing['contribution']];
+            $target = 'contribution/' . $missing['store'];
+            // The declared number of pages distinguishes the files of a
+            // contribution, for example a memoir and its forms.
+            $samePages = $missing['pages']
+                ? array_values(array_filter($orphanKeys, fn ($orphanKey) => $this->pdfPages($orphanKey) === $missing['pages']))
+                : [];
+            // Two works may have the same number of pages, so the creator or
+            // the title is required too to choose one.
+            $sameWork = array_values(array_filter($samePages, fn ($orphanKey) => $this->confirm($orphanKey, $contribution, ['pages' => null] + $missing) === true));
+            if (count($sameWork) === 1 && !isset($usedOrphans[$sameWork[0]])) {
+                $usedOrphans[$sameWork[0]] = true;
+                if ($this->restoreByDate) {
+                    $this->restore($sameWork[0], $target, 'restored by date, confirmed by content', $contribution);
+                } else {
+                    $this->add('candidate confirmed', $contribution, $target, 'A single file matches the date and the content: check it, then restore it with the repair by date.', $sameWork[0]); // @translate
+                }
+                continue;
+            }
             // List first the candidates confirmed by their content.
-            $confirmed = array_values(array_filter($orphanKeys, fn ($orphanKey) => $this->confirm($orphanKey, $contribution, $missing) === true));
-            $this->add('candidate', $contribution, 'contribution/' . $missing['store'],
+            $confirmed = $samePages ?: array_values(array_filter($orphanKeys, fn ($orphanKey) => $this->confirm($orphanKey, $contribution, $missing) === true));
+            $this->add('candidate', $contribution, $target,
                 $confirmed
                     ? 'Several files match the date, and these ones match the content: check them before attaching one.' // @translate
                     : 'Several files match the date: check them before attaching one.', // @translate
@@ -769,6 +798,25 @@ class RecoverContributionFiles extends AbstractJob
      *
      * @return bool|null Null when the content cannot be checked.
      */
+    /**
+     * Get the number of pages of a pdf file.
+     */
+    protected function pdfPages(string $relativePath): ?int
+    {
+        if (array_key_exists($relativePath, $this->pages)) {
+            return $this->pages[$relativePath];
+        }
+        $pages = null;
+        if ($this->pdfinfo && strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)) === 'pdf') {
+            $output = [];
+            exec($this->pdfinfo . ' ' . escapeshellarg($this->basePath . '/' . $relativePath) . ' 2>/dev/null', $output, $code);
+            if ($code === 0 && preg_match('~^Pages:\s*(\d+)~m', implode("\n", $output), $matches)) {
+                $pages = (int) $matches[1];
+            }
+        }
+        return $this->pages[$relativePath] = $pages;
+    }
+
     protected function confirm(string $relativePath, array $contribution, array $file): ?bool
     {
         if (!$this->pdfinfo || strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)) !== 'pdf') {
@@ -874,6 +922,12 @@ class RecoverContributionFiles extends AbstractJob
      */
     protected function add(string $category, ?array $contribution, string $path, string $detail, ?string $other = null, array $args = []): void
     {
+        // The same issue may be found from several identical files.
+        $key = implode('|', [$category, $contribution['id'] ?? '', $contribution['media'] ?? '', $path, $other ?? '']);
+        if (isset($this->rowKeys[$key])) {
+            return;
+        }
+        $this->rowKeys[$key] = true;
         $this->counts[$category] = ($this->counts[$category] ?? 0) + 1;
         $this->rows[] = [
             $category,
