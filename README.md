@@ -161,9 +161,13 @@ The module never removes a file, neither in `files/contribution` nor in
 no more attached to a contribution are kept in place: they may be needed to
 recover another contribution.
 
-A background job checks the files and repairs them. It is run at the upgrade
-to version 3.4.42 and can be run again via the module [Easy Admin] (tasks
-"Contribute: Files of the contributions"):
+A background job checks the files and repairs them. The upgrade to version
+3.4.43 runs only the check and fills the index of the files. When the check
+finds files to repair or media to create, the button "Repair the files" is
+displayed in the page of the contributions for the administrators. When no
+check was done, the button "Check the files" is displayed instead. The tasks
+are available via the module [Easy Admin] too ("Contribute: Files of the
+contributions"):
 
 - **Check**: nothing is modified. The job checks that each file of each
   contribution exists and is the uploaded one (hash), that each file of a
@@ -171,17 +175,21 @@ to version 3.4.42 and can be run again via the module [Easy Admin] (tasks
   media exists and is the ingested one, and lists the files shared by several
   contributions, the files whose content does not match their contribution
   (number of pages, creator, title, with the commands `pdfinfo` and `pdftotext`
-  of the package poppler-utils) and the orphan files.
+  of the package poppler-utils) and the orphan files. When a media of the item
+  matches the contribution, the other files are listed as published as a
+  reworked file (renamed, converted, with a cover…) or as attachments, and a
+  missing attachment as removed after the publication.
 - **Repair**: the missing files are restored by a copy of an identical file
   (same hash) found in `files/contribution`, `files/contribution_trash` or
   `files/original`; the source is kept. Without recorded hash, a missing file
   is restored only when a single file matches its date and its extension and
   when its content matches the contribution; the other candidates are listed.
-  The index of the files is filled. The job run by the upgrade restores only
-  the files with the same hash: the candidates found by date are listed, with
-  the files whose content does not match their contribution.
-- **Repair and create media**: the media of a validated contribution whose file
-  is not attached to the item are created too.
+  The index of the files is filled.
+- **Repair and create media**: the media of a validated contribution whose item
+  has no media are created too. With several files, only the file whose content
+  matches the contribution is published, not the attachments (authorizations,
+  forms…). A media created from a single file whose content cannot be checked
+  is private.
 
 The orphan files of `files/contribution` can be moved to
 `files/contribution_trash` with the argument `trash_orphans` of the job. The
