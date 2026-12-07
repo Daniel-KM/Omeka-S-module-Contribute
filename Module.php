@@ -724,9 +724,9 @@ class Module extends AbstractModule
         $process = $fieldset->get('process');
 
         $tasks = [
-            'contribute_files_check' => 'Contribute: Check the files of the contributions (report only)', // @translate
-            'contribute_files_repair' => 'Contribute: Repair the files of the contributions (restore the missing files, by hash or by date confirmed by content, never remove any file)', // @translate
-            'contribute_files_repair_media' => 'Contribute: Repair the files of the contributions and create the missing media of the validated contributions', // @translate
+            'contribute_files_check' => 'Contribute: Check the files of the contributions (report only, nothing is modified)', // @translate
+            'contribute_files_repair' => 'Contribute: Repair the files of the contributions (restore the missing files by hash or by date confirmed by content; no media is created)', // @translate
+            'contribute_files_repair_media' => 'Contribute: Repair the files and create the missing media (same as repair, then create the media of the validated contributions whose item has no media)', // @translate
         ];
         $connection = $this->getServiceLocator()->get('Omeka\Connection');
         $hasCollecting = \Contribute\Job\ConvertCollecting::hasCollectingTables($connection);
@@ -739,7 +739,7 @@ class Module extends AbstractModule
             $subjects = [
                 'contribute_files' => [
                     'name' => 'Contribute: Files of the contributions', // @translate
-                    'description' => 'Check that each file of each contribution and of its item exists and is the uploaded one, list the suspect, shared and orphan files, and restore the missing files from identical copies. No file is removed. A report is written in files/contribution_report.', // @translate
+                    'description' => 'Check that each file of each contribution and of its item exists and is the uploaded one, and list the suspect, shared and orphan files. "Repair" restores the missing files from identical copies, or by date when the content confirms them. "Repair and create media" does the same, then creates the media of the validated contributions whose item has no media: only the file confirmed as the work is published, and a media whose content cannot be checked is private. No file is removed. A report is written in files/contribution_report.', // @translate
                     'actions' => [
                         'contribute_files_check' => 'Check', // @translate
                         'contribute_files_repair' => 'Repair', // @translate
@@ -765,8 +765,8 @@ class Module extends AbstractModule
         $jobs = [
             'contribute_convert_collecting' => [\Contribute\Job\ConvertCollecting::class, []],
             'contribute_files_check' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'check', 'check_content' => true, 'check_media_hashes' => true]],
-            'contribute_files_repair' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'restore_by_date' => true]],
-            'contribute_files_repair_media' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'restore_by_date' => true, 'create_media' => true]],
+            'contribute_files_repair' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'check_content' => true, 'restore_by_date' => true]],
+            'contribute_files_repair_media' => [\Contribute\Job\RecoverContributionFiles::class, ['mode' => 'repair', 'check_content' => true, 'restore_by_date' => true, 'create_media' => true]],
         ];
         $process = $event->getParam('process');
         if (isset($jobs[$process])) {
