@@ -332,7 +332,15 @@ trait ContributionTrait
         $basePath = $config['file_store']['local']['base_path'] ?: (OMEKA_PATH . '/files');
         $baseDir = $basePath . '/contribution';
 
-        $response = $this->sendFilePrivate($baseDir . '/' . $store, $baseDir);
+        // The file is downloaded with the name given by the contributor.
+        $sourceName = '';
+        foreach (\Contribute\Job\RecoverContributionFiles::proposedFiles($contribution->proposal()) as $file) {
+            if ($file['store'] === $store) {
+                $sourceName = basename($file['source']);
+                break;
+            }
+        }
+        $response = $this->sendFilePrivate($baseDir . '/' . $store, $baseDir, $sourceName === '' ? [] : ['filename' => $sourceName]);
         if (!$response) {
             throw new \Omeka\Mvc\Exception\NotFoundException();
         }
