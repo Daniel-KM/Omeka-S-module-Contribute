@@ -317,15 +317,13 @@ class ContributionController extends AbstractActionController
 
     public function showAction()
     {
-        $params = $this->params()->fromRoute();
         $response = $this->api()->read('contributions', $this->params('id'));
         $contribution = $response->getContent();
         $res = $contribution->resource();
+        // A contribution without resource is displayed in the list of the
+        // contributions.
         if (!$res) {
-            $message = new PsrMessage('This contribution is a new resource or has no more resource.'); // @translate
-            $this->messenger()->addError($message);
-            $params['action'] = 'browse';
-            return $this->forward()->dispatch('Contribute\Controller\Admin\Contribution', $params);
+            return $this->redirect()->toRoute('admin/contribution', [], ['query' => ['id' => $contribution->id()]]);
         }
 
         $params = [];
