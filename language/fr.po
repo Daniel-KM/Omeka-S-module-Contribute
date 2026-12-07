@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 00:00+0000\n"
+"POT-Creation-Date: 2026-12-07 00:00+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: Daniel Berthereau <Daniel.fr@Berthereau.net>\n"
 "Language-Team: French <kde-i18n-doc@kde.org>\n"
@@ -30,256 +30,266 @@ msgstr ""
 "En cochant cette case, vous acceptez les conditions du dépôt et de "
 "réutilisation de votre travail."
 
-#: Module.php:854 Module.php:1035
-#: view/contribute/admin/contribution/browse.phtml:55
+#: Module.php:861 Module.php:1042
+#: view/contribute/admin/contribution/browse.phtml:57
 #: view/guest/site/guest/contribution-browse.phtml:41
 msgid "Contributions"
 msgstr "Contributions"
 
-#: Module.php:932
+#: Module.php:939
 msgid "Create contribution token"
 msgstr "Créer un jeton pour la contribution"
 
-#: Module.php:936 view/common/contribution-link.phtml:20
+#: Module.php:943 view/common/contribution-link.phtml:20
 msgid "Contribute"
 msgstr "Contribuer"
 
-#: Module.php:937
+#: Module.php:944
 msgid "Please input optional email…"
 msgstr "Ajouter un email si besoin…"
 
-#: Module.php:938
+#: Module.php:945
 msgid "Create token"
 msgstr "Créer un jeton"
 
-#: src/Controller/Admin/ContributionController.php:545
-#: src/Controller/Admin/ContributionController.php:611
-#: src/Controller/Admin/ContributionController.php:687
-#: src/Controller/Admin/ContributionController.php:750
-#: src/Controller/Admin/ContributionController.php:881
-#: src/Controller/Admin/ContributionController.php:945
-#: src/Controller/Admin/ContributionController.php:1020
+#: src/Controller/Admin/ContributionController.php:669
+#: src/Controller/Admin/ContributionController.php:735
+#: src/Controller/Admin/ContributionController.php:811
+#: src/Controller/Admin/ContributionController.php:874
+#: src/Controller/Admin/ContributionController.php:1005
+#: src/Controller/Admin/ContributionController.php:1069
+#: src/Controller/Admin/ContributionController.php:1144
 msgid "Method not allowed."
 msgstr "Méthode non autorisée."
 
-#: src/Controller/Admin/ContributionController.php:555
-#: src/Controller/Admin/ContributionController.php:563
-#: src/Controller/Admin/ContributionController.php:622
-#: src/Controller/Admin/ContributionController.php:698
-#: src/Controller/Admin/ContributionController.php:761
-#: src/Controller/Admin/ContributionController.php:892
-#: src/Controller/Admin/ContributionController.php:956
-#: src/Controller/Admin/ContributionController.php:964
-#: src/Controller/Admin/ContributionController.php:1032
+#: src/Controller/Admin/ContributionController.php:679
+#: src/Controller/Admin/ContributionController.php:687
+#: src/Controller/Admin/ContributionController.php:746
+#: src/Controller/Admin/ContributionController.php:822
+#: src/Controller/Admin/ContributionController.php:885
+#: src/Controller/Admin/ContributionController.php:1016
+#: src/Controller/Admin/ContributionController.php:1080
+#: src/Controller/Admin/ContributionController.php:1088
+#: src/Controller/Admin/ContributionController.php:1156
 msgid "Resource not found."
 msgstr "Ressource non trouvée."
 
-#: src/Controller/Admin/ContributionController.php:578
-#: src/Controller/Admin/ContributionController.php:655
-#: src/Controller/Admin/ContributionController.php:707
-#: src/Controller/Admin/ContributionController.php:777
-#: src/Controller/Admin/ContributionController.php:904
-#: src/Controller/Admin/ContributionController.php:971
-#: src/Controller/Admin/ContributionController.php:1040
+#: src/Controller/Admin/ContributionController.php:702
+#: src/Controller/Admin/ContributionController.php:779
+#: src/Controller/Admin/ContributionController.php:831
+#: src/Controller/Admin/ContributionController.php:901
+#: src/Controller/Admin/ContributionController.php:1028
+#: src/Controller/Admin/ContributionController.php:1095
+#: src/Controller/Admin/ContributionController.php:1164
 msgid "Unauthorized access."
 msgstr "Accès interdit."
 
-#: src/Controller/Admin/ContributionController.php:584
+#: src/Controller/Admin/ContributionController.php:708
 msgid "No token"
 msgstr "Pas de jeton"
 
-#: src/Controller/Admin/ContributionController.php:594
-#: src/Controller/Admin/ContributionController.php:639
-#: src/Controller/Admin/ContributionController.php:666
-#: src/Controller/Admin/ContributionController.php:721
-#: src/Controller/Admin/ContributionController.php:799
-#: src/Controller/Admin/ContributionController.php:926
-#: src/Controller/Admin/ContributionController.php:1003
-#: src/Controller/Admin/ContributionController.php:1150
+#: src/Controller/Admin/ContributionController.php:718
+#: src/Controller/Admin/ContributionController.php:763
+#: src/Controller/Admin/ContributionController.php:790
+#: src/Controller/Admin/ContributionController.php:845
+#: src/Controller/Admin/ContributionController.php:923
+#: src/Controller/Admin/ContributionController.php:1050
+#: src/Controller/Admin/ContributionController.php:1127
+#: src/Controller/Admin/ContributionController.php:1274
 msgid "An internal error occurred."
 msgstr "Une erreur interne s’est produite."
 
-#: src/Controller/Admin/ContributionController.php:602
+#: src/Controller/Admin/ContributionController.php:726
 msgid "Expired"
 msgstr "Expiré"
 
-#: src/Controller/Admin/ContributionController.php:647
-#: src/Controller/Admin/ContributionController.php:678
+#: src/Controller/Admin/ContributionController.php:771
+#: src/Controller/Admin/ContributionController.php:802
 #: view/common/admin/contribute-list.phtml:110
 #: view/common/admin/contribute-list.phtml:145
 msgid "Undertaken"
 msgstr "Pris en charge"
 
-#: src/Controller/Admin/ContributionController.php:677
+#: src/Controller/Admin/ContributionController.php:801
 #: view/common/admin/contribute-list.phtml:110
 #: view/common/admin/contribute-list.phtml:145
 msgid "Not undertaken"
 msgstr "Non pris en charge"
 
-#: src/Controller/Admin/ContributionController.php:733
+#: src/Controller/Admin/ContributionController.php:857
 #: src/View/Helper/ContributionSearchFilters.php:94
 msgid "Undetermined"
 msgstr "Indéterminé"
 
-#: src/Controller/Admin/ContributionController.php:734
-#: src/Controller/Admin/ContributionController.php:934
-#: view/common/admin/contribute-list-part.phtml:132
-#: view/common/admin/contribute-list-part.phtml:188
-#: view/common/admin/contribute-list-part.phtml:237
+#: src/Controller/Admin/ContributionController.php:858
+#: src/Controller/Admin/ContributionController.php:1058
+#: view/common/admin/contribute-list-part.phtml:140
+#: view/common/admin/contribute-list-part.phtml:196
+#: view/common/admin/contribute-list-part.phtml:245
 msgid "Validated"
 msgstr "Validé"
 
-#: src/Controller/Admin/ContributionController.php:735
+#: src/Controller/Admin/ContributionController.php:859
 #: view/contribute/admin/contribution/show-details.phtml:41
 msgid "Rejected"
 msgstr "Rejeté"
 
-#: src/Controller/Admin/ContributionController.php:769
+#: src/Controller/Admin/ContributionController.php:893
 msgid "Resource exists already."
 msgstr "La ressource existe déjà."
 
-#: src/Controller/Admin/ContributionController.php:784
+#: src/Controller/Admin/ContributionController.php:908
 msgid "Contribution is not valid: check template."
 msgstr "La contribution est invalide : vérifier le modèle."
 
-#: src/Controller/Admin/ContributionController.php:794
+#: src/Controller/Admin/ContributionController.php:918
 msgid "Contribution cannot be created: some values are not valid."
 msgstr "La contribution est incorrecte : certaines valeurs sont incorrectes."
 
-#: src/Controller/Admin/ContributionController.php:911
-#: src/Controller/Admin/ContributionController.php:988
+#: src/Controller/Admin/ContributionController.php:1035
+#: src/Controller/Admin/ContributionController.php:1112
 msgid "Contribution is not valid."
 msgstr "La contribution n’est pas valable."
 
-#: src/Controller/Admin/ContributionController.php:921
+#: src/Controller/Admin/ContributionController.php:1045
 msgid "Contribution is not valid: check its values."
 msgstr "La contribution est incorrecte : vérifier ses valeurs."
 
-#: src/Controller/Admin/ContributionController.php:979
+#: src/Controller/Admin/ContributionController.php:1103
 msgid "Missing term or key."
 msgstr "Terme ou clé manquante."
 
-#: src/Controller/Admin/ContributionController.php:998
+#: src/Controller/Admin/ContributionController.php:1122
 msgid "Contribution is not valid: check values."
 msgstr "La contribution est incorrecte : vérifier les valeurs."
 
-#: src/Controller/Admin/ContributionController.php:1011
+#: src/Controller/Admin/ContributionController.php:1135
 msgid "Validated value"
 msgstr "Valeur validée"
 
-#: src/Controller/Admin/ContributionController.php:1047
+#: src/Controller/Admin/ContributionController.php:1171
 msgid "The user has no right to update the contribution."
 msgstr "L’utilisateur n’a pas les droits pour mettre à jour la contribution."
 
-#: src/Controller/Admin/ContributionController.php:1053
+#: src/Controller/Admin/ContributionController.php:1177
 msgid "The contribution is already validated and status cannot be changed."
 msgstr "Cette contribution est déjà soumise et ne peut pas être mise à jour."
 
-#: src/Controller/Admin/ContributionController.php:1068
+#: src/Controller/Admin/ContributionController.php:1192
 msgid "Empty message."
 msgstr "Message vide."
 
-#: src/Controller/Admin/ContributionController.php:1074
+#: src/Controller/Admin/ContributionController.php:1198
 msgid "Too long message."
 msgstr "Message trop long."
 
-#: src/Controller/Admin/ContributionController.php:1088
+#: src/Controller/Admin/ContributionController.php:1212
 msgid "Too long subject."
 msgstr "Sujet trop long."
 
-#: src/Controller/Admin/ContributionController.php:1096
+#: src/Controller/Admin/ContributionController.php:1220
 msgid "No email defined for this contribution."
 msgstr "Aucun mail défini pour cette contribution."
 
-#: src/Controller/Admin/ContributionController.php:1136
+#: src/Controller/Admin/ContributionController.php:1260
 msgid "Sorry, the message cannot be sent. Contact the administrator."
 msgstr ""
 "Désolé, le message ne peut pas être envoyé. Contactez l’administrateur."
 
-#: src/Controller/Site/ContributionController.php:1200
+#: src/Controller/Site/ContributionController.php:1217
 msgid "prepare"
 msgstr "préparer"
 
-#: src/Controller/Site/ContributionController.php:1201
+#: src/Controller/Site/ContributionController.php:1218
 msgid "update"
 msgstr "mettre à jour"
 
-#: src/Controller/Site/ContributionController.php:1202
+#: src/Controller/Site/ContributionController.php:1219
 msgid "submit"
 msgstr "soumettre"
 
-#: src/Controller/Site/ContributionController.php:1210
+#: src/Controller/Site/ContributionController.php:1227
 #, php-format
 msgid "[Omeka] Contribution %s"
 msgstr "[Omeka] Contribution %s"
 
-#: src/Controller/Site/ContributionController.php:1287
+#: src/Controller/Site/ContributionController.php:1304
 msgid "[Omeka] Contribution"
 msgstr "[Omeka] Contribution"
 
-#: src/Controller/Site/ContributionController.php:1328
+#: src/Controller/Site/ContributionController.php:1345
 msgid "[Unknown resource]"
 msgstr "[Ressource inconnue]"
 
-#: src/Controller/Site/ContributionController.php:1338
+#: src/Controller/Site/ContributionController.php:1355
 msgid "[Anonymous]"
 msgstr "[Anonyme]"
 
-#: src/Controller/Site/ContributionController.php:1821
+#: src/Controller/Site/ContributionController.php:1838
 msgid "File successfuly uploaded."
 msgstr "Fichier téléversé avec succès."
 
-#: src/Controller/Site/ContributionController.php:1822
+#: src/Controller/Site/ContributionController.php:1839
 msgid "The total of file sizes exceeds the the server limit directive."
 msgstr "La taille des fichiers excède la valeur limite du serveur."
 
-#: src/Controller/Site/ContributionController.php:1823
+#: src/Controller/Site/ContributionController.php:1840
 msgid "The file size exceeds the specified limit."
 msgstr "La taille du fichier excède la taille maximale."
 
-#: src/Controller/Site/ContributionController.php:1824
+#: src/Controller/Site/ContributionController.php:1841
 msgid "The file was only partially uploaded."
 msgstr "Le fichier a été partiellement chargé."
 
-#: src/Controller/Site/ContributionController.php:1825
+#: src/Controller/Site/ContributionController.php:1842
 msgid "No file was uploaded."
 msgstr "Aucun fichier n’a été téléchargé."
 
-#: src/Controller/Site/ContributionController.php:1826
+#: src/Controller/Site/ContributionController.php:1843
 msgid "The temporary folder to store the file is missing."
 msgstr "Le dossier temporaire pour les fichiers est absent."
 
-#: src/Controller/Site/ContributionController.php:1827
+#: src/Controller/Site/ContributionController.php:1844
 msgid "Failed to write file to disk."
 msgstr "Impossible d’écrire le fichier sur le disque."
 
-#: src/Controller/Site/ContributionController.php:1828
+#: src/Controller/Site/ContributionController.php:1845
 msgid "A PHP extension stopped the file upload."
 msgstr "Une extension php a arrêté le téléchargement du fichier."
 
-#: src/Job/RecoverContributionFiles.php:963
+#: src/Job/RecoverContributionFiles.php:1138
 msgid "Category"
 msgstr "Catégorie"
 
-#: src/Job/RecoverContributionFiles.php:964
+#: src/Job/RecoverContributionFiles.php:1139
 #: view/common/admin/contribute-list.phtml:69
 #: view/contribute/site/contribution/show.phtml:38
 msgid "Contribution"
 msgstr "Contribution"
 
-#: src/Job/RecoverContributionFiles.php:968
+#: src/Job/RecoverContributionFiles.php:1143
 msgid "Other file"
 msgstr "Autre fichier"
 
-#: src/Job/RecoverContributionFiles.php:969
+#: src/Job/RecoverContributionFiles.php:1144
 msgid "Detail"
 msgstr "Détail"
 
-#: src/Job/RecoverContributionFiles.php:1024
+#: src/Job/RecoverContributionFiles.php:1203
+#, php-format
+msgid "%1$s: %2$d contributions (%3$d files)"
+msgstr "%1$s : %2$d contributions (%3$d fichiers)"
+
+#: src/Job/RecoverContributionFiles.php:1209
+#, php-format
+msgid "%1$s: %2$d files"
+msgstr "%1$s : %2$d fichiers"
+
+#: src/Job/RecoverContributionFiles.php:1214
 msgid "no issue"
 msgstr "aucun problème"
 
-#: src/Media/Ingester/Contribution.php:98
+#: src/Media/Ingester/Contribution.php:146
 msgid "Used only for internal contribution process."
 msgstr "Utilisé seulement pour le process interne des contributions."
 
@@ -296,7 +306,7 @@ msgid "Full contribution"
 msgstr "Contribution complète"
 
 #: src/View/Helper/ContributionSearchFilters.php:76
-#: view/contribute/admin/contribution/browse.phtml:128
+#: view/contribute/admin/contribution/browse.phtml:136
 #: view/contribute/admin/contribution/show-details.phtml:39
 #: view/contribute/site/contribution/show.phtml:42
 #: view/guest/site/guest/contribution-browse.phtml:54
@@ -323,26 +333,26 @@ msgid "Media %s"
 msgstr "Média %s"
 
 #: view/common/admin/contribute-list-part.phtml:40
-#: view/contribute/admin/contribution/browse.phtml:122
+#: view/contribute/admin/contribution/browse.phtml:130
 #: view/contribute/admin/contribution/show-details.phtml:51
 msgid "No resource template"
 msgstr "Pas de modèle de ressource"
 
-#: view/common/admin/contribute-list-part.phtml:134
-#: view/common/admin/contribute-list-part.phtml:190
-#: view/common/admin/contribute-list-part.phtml:239
+#: view/common/admin/contribute-list-part.phtml:142
+#: view/common/admin/contribute-list-part.phtml:198
+#: view/common/admin/contribute-list-part.phtml:247
 msgid "Not validable"
 msgstr "Ne peut être validé"
 
-#: view/common/admin/contribute-list-part.phtml:136
-#: view/common/admin/contribute-list-part.phtml:192
-#: view/common/admin/contribute-list-part.phtml:241
+#: view/common/admin/contribute-list-part.phtml:144
+#: view/common/admin/contribute-list-part.phtml:200
+#: view/common/admin/contribute-list-part.phtml:249
 msgid "No right to write"
 msgstr "Pas de droit d’écriture"
 
-#: view/common/admin/contribute-list-part.phtml:143
-#: view/common/admin/contribute-list-part.phtml:199
-#: view/common/admin/contribute-list-part.phtml:248
+#: view/common/admin/contribute-list-part.phtml:151
+#: view/common/admin/contribute-list-part.phtml:207
+#: view/common/admin/contribute-list-part.phtml:256
 #, php-format
 msgid "Validate this value (%s)"
 msgstr "Valider cette valeur (%s)"
@@ -377,7 +387,7 @@ msgstr "Valider toutes les valeurs"
 
 #: view/common/admin/contribute-list.phtml:119
 #: view/common/admin/contribute-list.phtml:154
-#: view/contribute/admin/contribution/browse.phtml:148
+#: view/contribute/admin/contribution/browse.phtml:156
 msgid "Mark validated or not"
 msgstr "Marquer validé ou non"
 
@@ -486,79 +496,84 @@ msgstr "Envoyer un message au contributeur"
 msgid "Copies and reply-to"
 msgstr "Copies et adresse de réponse"
 
-#: view/contribute/admin/contribution/browse.phtml:61
+#: view/contribute/admin/contribution/browse.phtml:63
 msgid "Quick filter"
 msgstr "Filtre rapide"
 
-#: view/contribute/admin/contribution/browse.phtml:75
+#: view/contribute/admin/contribution/browse.phtml:72
+#: view/contribute/admin/contribution/browse.phtml:310
+msgid "Repair the files"
+msgstr "Réparer les fichiers"
+
+#: view/contribute/admin/contribution/browse.phtml:83
 msgid "Set status checked"
 msgstr "Marquer le statut vérifié"
 
-#: view/contribute/admin/contribution/browse.phtml:76
+#: view/contribute/admin/contribution/browse.phtml:84
 msgid "Set status checked all"
 msgstr "Marquer le statut vérifié pour tous"
 
-#: view/contribute/admin/contribution/browse.phtml:77
+#: view/contribute/admin/contribution/browse.phtml:85
 msgid "Set status unchecked"
 msgstr "Marquer le statut non vérifié"
 
-#: view/contribute/admin/contribution/browse.phtml:78
+#: view/contribute/admin/contribution/browse.phtml:86
 msgid "Set status unchecked all"
 msgstr "Marquer le statut non vérifié pour tous"
 
-#: view/contribute/admin/contribution/browse.phtml:79
+#: view/contribute/admin/contribution/browse.phtml:87
 msgid "Validate selected"
 msgstr "Valider la sélection"
 
-#: view/contribute/admin/contribution/browse.phtml:80
+#: view/contribute/admin/contribution/browse.phtml:88
 msgid "Validate all"
 msgstr "Tout valider"
 
-#: view/contribute/admin/contribution/browse.phtml:113
+#: view/contribute/admin/contribution/browse.phtml:121
 #: view/contribute/admin/contribution/show-details.phtml:30
 msgid "[no owner]"
 msgstr "[Pas de propriétaire]"
 
-#: view/contribute/admin/contribution/browse.phtml:119
+#: view/contribute/admin/contribution/browse.phtml:127
 msgid "Select contribution"
 msgstr "Choisir une contribution"
 
-#: view/contribute/admin/contribution/browse.phtml:128
+#: view/contribute/admin/contribution/browse.phtml:136
 #: view/contribute/admin/contribution/show-details.phtml:39
 #: view/contribute/site/contribution/show.phtml:42
 #: view/guest/site/guest/contribution-browse.phtml:54
 msgid "Is not submitted"
 msgstr "Non soumis"
 
-#: view/contribute/admin/contribution/browse.phtml:139
+#: view/contribute/admin/contribution/browse.phtml:147
 msgid "Mark taken in charge or not"
 msgstr "Marquer pris en charge ou non"
 
-#: view/contribute/admin/contribution/browse.phtml:157
+#: view/contribute/admin/contribution/browse.phtml:165
 msgid "Send a message to the author"
 msgstr "Envoyer un message à l’auteur"
 
-#: view/contribute/admin/contribution/browse.phtml:164
+#: view/contribute/admin/contribution/browse.phtml:172
 msgid "Show resource"
 msgstr "Voir la ressource"
 
-#: view/contribute/admin/contribution/browse.phtml:173
+#: view/contribute/admin/contribution/browse.phtml:181
 msgid "Create resource to be validated"
 msgstr "Créer une ressource pour la valider"
 
-#: view/contribute/admin/contribution/browse.phtml:228
-#: view/contribute/admin/contribution/browse.phtml:246
+#: view/contribute/admin/contribution/browse.phtml:236
+#: view/contribute/admin/contribution/browse.phtml:254
 msgid "Delete contributions"
 msgstr "Supprimer les contributions"
 
-#: view/contribute/admin/contribution/browse.phtml:229
+#: view/contribute/admin/contribution/browse.phtml:237
 msgid "Are you sure you would like to delete the selected contributions?"
 msgstr ""
 "Êtes-vous certain de vouloir supprimer toutes les contributions "
 "sélectionnées ?"
 
-#: view/contribute/admin/contribution/browse.phtml:231
-#: view/contribute/admin/contribution/browse.phtml:249
+#: view/contribute/admin/contribution/browse.phtml:239
+#: view/contribute/admin/contribution/browse.phtml:257
 #, php-format
 msgid ""
 "%1$s: this action will permanently delete %2$s contributions and cannot be "
@@ -567,7 +582,7 @@ msgstr ""
 "%1$s : cette action supprimera %2$s contributions de manière définitive et "
 "ne pourra pas être annulée.."
 
-#: view/contribute/admin/contribution/browse.phtml:247
+#: view/contribute/admin/contribution/browse.phtml:255
 msgid ""
 "Are you sure you would like to delete all contributions on all pages of this "
 "result?"
@@ -575,11 +590,52 @@ msgstr ""
 "Êtes-vous certain de vouloir supprimer toutes les contributions de toutes "
 "les pages de ce résultat ?"
 
-#: view/contribute/admin/contribution/browse.phtml:289
+#: view/contribute/admin/contribution/browse.phtml:297
 msgid "Omeka could not find any contributions."
 msgstr "Omeka ne trouve pas de contributions."
 
-#: view/contribute/admin/contribution/browse.phtml:296
+#: view/contribute/admin/contribution/browse.phtml:311
+msgid ""
+"Read the report of the last check before: it is linked in the logs of the "
+"job."
+msgstr ""
+"Lisez d’abord le rapport du dernier contrôle : il est lié dans les journaux "
+"de la tâche."
+
+#: view/contribute/admin/contribution/browse.phtml:314
+msgid ""
+"The missing files of the contributions are restored from identical copies, "
+"or by date when a single candidate is confirmed by its content. The other "
+"candidates are only listed. No file is removed."
+msgstr ""
+"Les fichiers manquants des contributions sont restaurés à partir de copies "
+"identiques, ou par la date quand un seul candidat est confirmé par son "
+"contenu. Les autres candidats sont seulement listés. Aucun fichier n’est "
+"supprimé."
+
+#: view/contribute/admin/contribution/browse.phtml:318
+msgid ""
+"\"Repair and create media\" creates the media of the validated contributions "
+"whose item has no media too: only the file confirmed as the work is "
+"published, and a media whose content cannot be checked is private."
+msgstr ""
+"« Réparer et créer les médias » crée aussi les médias des contributions "
+"validées dont le contenu n’a aucun média : seul le fichier confirmé comme "
+"étant le travail est publié, et un média dont le contenu ne peut pas être "
+"vérifié est privé."
+
+#: view/contribute/admin/contribution/browse.phtml:319
+msgid ""
+"The media of the validated contributions whose item has no media will be "
+"created: only the file confirmed as the work is published, and a media whose "
+"content cannot be checked is private. No file is removed."
+msgstr ""
+"Les médias des contributions validées dont le contenu n’a aucun média seront "
+"créés : seul le fichier confirmé comme étant le travail est publié, et un "
+"média dont le contenu ne peut pas être vérifié est privé. Aucun fichier "
+"n’est supprimé."
+
+#: view/contribute/admin/contribution/browse.phtml:329
 msgid "Filter contributions"
 msgstr "Filtrer les contributions"
 
@@ -924,7 +980,7 @@ msgstr ""
 "Une option permet de définir un message spécifique pour l’acceptation, au "
 "début ou à la fin de la contribution."
 
-#: data/scripts/upgrade.php:671
+#: data/scripts/upgrade.php:674
 msgid ""
 "It is now possible to store the name of the contributor. The contributors "
 "without account nor token are now asked for their email (required) and their "
@@ -935,7 +991,7 @@ msgstr ""
 "(obligatoire) et peuvent indiquer leur nom (facultatif) : vérifiez les "
 "paramètres généraux et les modèles spécifiques."
 
-#: data/scripts/upgrade.php:681
+#: data/scripts/upgrade.php:684
 msgid ""
 "The directory \"{directory}\" is not writeable: contribution files cannot be "
 "protected against direct web access."
@@ -944,26 +1000,7 @@ msgstr ""
 "de contribution ne peuvent pas être protégés contre un accès direct via le "
 "Web."
 
-#: data/scripts/upgrade.php:707
-msgid ""
-"A background job was dispatched to check the files of the contributions, to "
-"restore the missing ones from identical copies and to fill the index of the "
-"files ({link}job #{job_id}{link_end}, {link_log}logs{link_end}). No file is "
-"removed. Check the report in files/contribution_report: the candidate files "
-"found by date and the files whose content does not match their contribution "
-"are only listed. The candidates can be restored by the task \"Repair\" of "
-"the module EasyAdmin."
-msgstr ""
-"Une tâche de fond a été lancée pour contrôler les fichiers des "
-"contributions, restaurer les fichiers manquants à partir de copies "
-"identiques et remplir l’index des fichiers ({link}tâche n° {job_id}"
-"{link_end}, {link_log}journaux{link_end}). Aucun fichier n’est supprimé. "
-"Consultez le rapport dans files/contribution_report : les fichiers candidats "
-"trouvés par la date et les fichiers dont le contenu ne correspond pas à leur "
-"contribution sont seulement listés. Les candidats peuvent être restaurés par "
-"la tâche « Réparer » du module EasyAdmin."
-
-#: data/scripts/upgrade.php:770
+#: data/scripts/upgrade.php:756
 msgid ""
 "The theme of these sites manages the resource page blocks, so the module is "
 "no more displayed via the events in the resource pages, but its blocks are "
@@ -974,6 +1011,20 @@ msgstr ""
 "n’est plus affiché par les événements dans les pages de ressource, mais ses "
 "blocs ne sont pas placés : {sites}. Ajouter les blocs du module dans les "
 "pages de ressource de ces sites, si nécessaire."
+
+#: data/scripts/upgrade.php:775
+msgid ""
+"A background job was dispatched to check the files of the contributions and "
+"to fill the index of the files ({link}job #{job_id}{link_end}, {link_log}"
+"logs{link_end}). Nothing is modified. Read the report linked in the logs: "
+"when some files can be repaired, a button is displayed in the page of the "
+"contributions."
+msgstr ""
+"Une tâche de fond a été lancée pour contrôler les fichiers des contributions "
+"et remplir l’index des fichiers ({link}tâche n° {job_id}{link_end}, "
+"{link_log}journaux{link_end}). Rien n’est modifié. Lisez le rapport lié dans "
+"les journaux : quand des fichiers peuvent être réparés, un bouton s’affiche "
+"dans la page des contributions."
 
 #: Module.php:183
 msgid ""
@@ -1004,7 +1055,7 @@ msgstr ""
 "SpamGuard : c’est la seule protection anti-spam pour les contributions "
 "anonymes."
 
-#: Module.php:627
+#: Module.php:634
 msgid ""
 "Convert the forms and the submissions of the module Collecting (or use "
 "EasyAdmin)"
@@ -1012,7 +1063,7 @@ msgstr ""
 "Convertir les formulaires et les dépôts du module Collecting (ou utiliser "
 "EasyAdmin)"
 
-#: Module.php:628
+#: Module.php:635
 msgid ""
 "Each distinct form is converted into a resource template and each submission "
 "into a validated contribution. The items and their visibility are kept. The "
@@ -1022,7 +1073,7 @@ msgstr ""
 "dépôt en contribution validée. Les contenus et leur visibilité sont "
 "conservés. La conversion peut être relancée."
 
-#: Module.php:668
+#: Module.php:675
 msgid ""
 "A conversion of the module Collecting is already running (job {link_job}"
 "#{job_id}{link_end})."
@@ -1030,7 +1081,7 @@ msgstr ""
 "Une conversion du module Collecting est déjà en cours (tâche {link_job}"
 "#{job_id}{link_end})."
 
-#: Module.php:684
+#: Module.php:691
 msgid ""
 "Converting the forms and the submissions of the module Collecting in "
 "background (job {link_job}#{job_id}{link_end}, {link_log}logs{link_end})."
@@ -1038,7 +1089,7 @@ msgstr ""
 "Conversion des formulaires et des dépôts du module Collecting en arrière-"
 "plan (tâche {link_job}#{job_id}{link_end}, {link_log}journaux{link_end})."
 
-#: Module.php:700 src/Job/ConvertCollecting.php:111
+#: Module.php:707 src/Job/ConvertCollecting.php:111
 msgid ""
 "The items submitted via Collecting are kept private. Check the {count} items "
 "not reviewed and make them public if needed: {link}items{link_end}."
@@ -1047,7 +1098,7 @@ msgstr ""
 "contenus non relus et rendez-les publics si besoin : {link}"
 "contenus{link_end}."
 
-#: Module.php:712
+#: Module.php:719
 msgid ""
 "When the conversion is ended, check the configuration of the module "
 "Contribute in the main settings and in the converted resource templates, "
@@ -1059,68 +1110,80 @@ msgstr ""
 "convertis, puis les pages avec un bloc de contribution, avant de "
 "désinstaller le module Collecting."
 
-#: Module.php:727
-msgid "Contribute: Check the files of the contributions (report only)"
-msgstr ""
-"Contribute : Contrôler les fichiers des contributions (rapport seulement)"
-
-#: Module.php:728
+#: Module.php:734
 msgid ""
-"Contribute: Repair the files of the contributions (restore the missing "
-"files, by hash or by date confirmed by content, never remove any file)"
+"Contribute: Check the files of the contributions (report only, nothing is "
+"modified)"
+msgstr ""
+"Contribute : Vérifier les fichiers des contributions (rapport seulement, "
+"rien n’est modifié)"
+
+#: Module.php:735
+msgid ""
+"Contribute: Repair the files of the contributions (restore the missing files "
+"by hash or by date confirmed by content; no media is created)"
 msgstr ""
 "Contribute : Réparer les fichiers des contributions (restaurer les fichiers "
-"manquants, par empreinte ou par date confirmée par le contenu, sans jamais "
-"supprimer de fichier)"
+"manquants par empreinte ou par date confirmée par le contenu ; aucun média "
+"n’est créé)"
 
-#: Module.php:729
+#: Module.php:736
 msgid ""
-"Contribute: Repair the files of the contributions and create the missing "
-"media of the validated contributions"
+"Contribute: Repair the files and create the missing media (same as repair, "
+"then create the media of the validated contributions whose item has no media)"
 msgstr ""
-"Contribute : Réparer les fichiers des contributions et créer les médias "
-"manquants des contributions validées"
+"Contribute : Réparer les fichiers et créer les médias manquants (comme "
+"« Réparer », puis créer les médias des contributions validées dont le "
+"contenu n’a aucun média)"
 
-#: Module.php:734
+#: Module.php:741
 msgid ""
 "Contribute: Convert the forms and the submissions of the module Collecting"
 msgstr ""
 "Contribute : convertir les formulaires et les dépôts du module Collecting"
 
-#: Module.php:741
+#: Module.php:748
 msgid "Contribute: Files of the contributions"
 msgstr "Contribute : Fichiers des contributions"
 
-#: Module.php:742
+#: Module.php:749
 msgid ""
 "Check that each file of each contribution and of its item exists and is the "
-"uploaded one, list the suspect, shared and orphan files, and restore the "
-"missing files from identical copies. No file is removed. A report is written "
-"in files/contribution_report."
+"uploaded one, and list the suspect, shared and orphan files. \"Repair\" "
+"restores the missing files from identical copies, or by date when the "
+"content confirms them. \"Repair and create media\" does the same, then "
+"creates the media of the validated contributions whose item has no media: "
+"only the file confirmed as the work is published, and a media whose content "
+"cannot be checked is private. No file is removed. A report is written in "
+"files/contribution_report."
 msgstr ""
 "Vérifier que chaque fichier de chaque contribution et de son contenu existe "
-"et correspond au fichier déposé, lister les fichiers suspects, partagés et "
-"orphelins, et restaurer les fichiers manquants à partir de copies "
-"identiques. Aucun fichier n’est supprimé. Un rapport est écrit dans files/"
+"et correspond au fichier déposé, et lister les fichiers suspects, partagés "
+"et orphelins. « Réparer » restaure les fichiers manquants à partir de copies "
+"identiques, ou par la date quand le contenu les confirme. « Réparer et créer "
+"les médias » fait de même, puis crée les médias des contributions validées "
+"dont le contenu n’a aucun média : seul le fichier confirmé comme étant le "
+"travail est publié, et un média dont le contenu ne peut pas être vérifié est "
+"privé. Aucun fichier n’est supprimé. Un rapport est écrit dans files/"
 "contribution_report."
 
-#: Module.php:744
+#: Module.php:751
 msgid "Check"
 msgstr "Vérifier"
 
-#: Module.php:745
+#: Module.php:752 src/Controller/Admin/ContributionController.php:190
 msgid "Repair"
 msgstr "Réparer"
 
-#: Module.php:746
+#: Module.php:753 src/Controller/Admin/ContributionController.php:191
 msgid "Repair and create media"
 msgstr "Réparer et créer les médias"
 
-#: Module.php:752
+#: Module.php:759
 msgid "Contribute: Conversion from Collecting"
 msgstr "Contribute : conversion depuis Collecting"
 
-#: Module.php:753
+#: Module.php:760
 msgid ""
 "Convert each distinct form of the module Collecting into a resource template "
 "and each submission into a validated contribution. The items and their "
@@ -1130,31 +1193,31 @@ msgstr ""
 "ressource et chaque dépôt en contribution validée. Les contenus et leur "
 "visibilité sont conservés."
 
-#: Module.php:755
+#: Module.php:762
 msgid "Convert"
 msgstr "Convertir"
 
-#: Module.php:1038
+#: Module.php:1045
 msgid "{total} contributions ({count} not validated)"
 msgstr "{total} contributions ({count} non validées)"
 
-#: Module.php:1041
+#: Module.php:1048
 msgid "No contribution"
 msgstr "Pas de contribution"
 
-#: Module.php:1078
+#: Module.php:1085
 msgid "Contribution modes"
 msgstr "Modes de contribution"
 
-#: Module.php:1101
+#: Module.php:1108
 msgid "Editable by contributor"
 msgstr "Éditable par un contributeur"
 
-#: Module.php:1114
+#: Module.php:1121
 msgid "Fillable by contributor"
 msgstr "Remplissable par un contributeur"
 
-#: Module.php:1216
+#: Module.php:1223
 msgid ""
 "Contribution #{contribution_id}: the files {removed} were removed from the "
 "proposal and are kept in files/contribution. New files: {added}."
@@ -1163,7 +1226,7 @@ msgstr ""
 "de la proposition et sont conservés dans files/contribution. Nouveaux "
 "fichiers : {added}."
 
-#: Module.php:1295
+#: Module.php:1302
 msgid ""
 "The contribution #{contribution_id} was removed. Its files are kept in files/"
 "contribution: {stores}."
@@ -1213,7 +1276,7 @@ msgstr ""
 "Le modèle « {template} » n’existe pas et ne peut pas être utilisé pour une "
 "contribution."
 
-#: src/Job/RecoverContributionFiles.php:112
+#: src/Job/RecoverContributionFiles.php:129
 msgid ""
 "The file store is not local: the files of the contributions cannot be "
 "checked automatically."
@@ -1221,7 +1284,7 @@ msgstr ""
 "Le dossier de stockage des fichiers n’est pas local : les fichiers des "
 "contributions ne peuvent pas être vérifiés automatiquement."
 
-#: src/Job/RecoverContributionFiles.php:133
+#: src/Job/RecoverContributionFiles.php:150
 msgid ""
 "The command pdfinfo (package poppler-utils) is not available: the content of "
 "the files cannot be checked."
@@ -1229,7 +1292,7 @@ msgstr ""
 "La commande pdfinfo (paquet poppler-utils) n’est pas disponible : le contenu "
 "des fichiers ne peut pas être contrôlé."
 
-#: src/Job/RecoverContributionFiles.php:138
+#: src/Job/RecoverContributionFiles.php:155
 msgid ""
 "The command pdftotext (package poppler-utils) is not available: only the "
 "number of pages and the metadata of the files are checked."
@@ -1237,19 +1300,23 @@ msgstr ""
 "La commande pdftotext (paquet poppler-utils) n’est pas disponible : seuls le "
 "nombre de pages et les métadonnées des fichiers sont contrôlés."
 
-#: src/Job/RecoverContributionFiles.php:143
-msgid "Check of the files of the contributions: mode {mode}."
-msgstr "Vérification des fichiers des contributions : mode {mode}"
-
 #: src/Job/RecoverContributionFiles.php:160
+msgid "Repair of the files of the contributions started."
+msgstr "Réparation des fichiers des contributions lancée."
+
+#: src/Job/RecoverContributionFiles.php:162
+msgid "Check of the files of the contributions started."
+msgstr "Vérification des fichiers des contributions lancée."
+
+#: src/Job/RecoverContributionFiles.php:178
 msgid "The job was stopped before the end of the check."
 msgstr "La tâche a été arrêtée avant la fin du contrôle."
 
-#: src/Job/RecoverContributionFiles.php:284
+#: src/Job/RecoverContributionFiles.php:302
 msgid "The store is not a flat file name."
 msgstr "Le nom du fichier n’est pas un nom de fichier plat."
 
-#: src/Job/RecoverContributionFiles.php:313
+#: src/Job/RecoverContributionFiles.php:331
 msgid ""
 "The content of the file does not match the contribution (pages, creator, "
 "title): check it."
@@ -1257,7 +1324,7 @@ msgstr ""
 "Le contenu du fichier ne correspond pas à la contribution (pages, auteur, "
 "titre) : vérifiez-le."
 
-#: src/Job/RecoverContributionFiles.php:340
+#: src/Job/RecoverContributionFiles.php:358
 msgid ""
 "No file with the recorded hash was found. Ask the contributor to submit the "
 "file again."
@@ -1265,12 +1332,12 @@ msgstr ""
 "Aucun fichier avec le hash enregistré n’a été trouvé. Demander au "
 "contributeur de soumettre le fichier à nouveau."
 
-#: src/Job/RecoverContributionFiles.php:367
-#: src/Job/RecoverContributionFiles.php:866
+#: src/Job/RecoverContributionFiles.php:385
+#: src/Job/RecoverContributionFiles.php:1027
 msgid "orphan"
 msgstr "orphelin"
 
-#: src/Job/RecoverContributionFiles.php:370
+#: src/Job/RecoverContributionFiles.php:388
 msgid ""
 "A single file matches the date, but not the content: check it before "
 "attaching it."
@@ -1278,7 +1345,7 @@ msgstr ""
 "Un seul fichier correspond à la date, mais pas au contenu : vérifiez-le "
 "avant de le rattacher."
 
-#: src/Job/RecoverContributionFiles.php:371
+#: src/Job/RecoverContributionFiles.php:389
 msgid ""
 "A single file matches the date, but its content cannot be checked: check it "
 "before attaching it."
@@ -1286,7 +1353,15 @@ msgstr ""
 "Un seul fichier correspond à la date, mais son contenu ne peut pas être "
 "contrôlé : vérifiez-le avant de le rattacher."
 
-#: src/Job/RecoverContributionFiles.php:382
+#: src/Job/RecoverContributionFiles.php:411
+msgid ""
+"A single file matches the date and the content: check it, then restore it "
+"with the repair by date."
+msgstr ""
+"Un seul fichier correspond à la date et au contenu : vérifiez-le, puis "
+"restaurez-le avec la réparation par date."
+
+#: src/Job/RecoverContributionFiles.php:419
 msgid ""
 "Several files match the date, and these ones match the content: check them "
 "before attaching one."
@@ -1294,33 +1369,49 @@ msgstr ""
 "Plusieurs fichiers correspondent à la date, et ceux-ci correspondent au "
 "contenu : vérifiez-les avant d’en rattacher un."
 
-#: src/Job/RecoverContributionFiles.php:383
+#: src/Job/RecoverContributionFiles.php:420
 msgid "Several files match the date: check them before attaching one."
 msgstr ""
 "Plusieurs fichiers correspondent à la date : vérifiez-les avant d’en "
 "rattacher un."
 
-#: src/Job/RecoverContributionFiles.php:389
+#: src/Job/RecoverContributionFiles.php:426
 msgid ""
 "No candidate file was found. Ask the contributor to submit the file again."
 msgstr ""
 "Aucun fichier candidat n’a été trouvé. Demandez au contributeur de déposer à "
 "nouveau le fichier."
 
-#: src/Job/RecoverContributionFiles.php:403
+#: src/Job/RecoverContributionFiles.php:440
 msgid "The file is not the uploaded one, that is available elsewhere."
 msgstr ""
 "Le fichier n’est pas celui qui a été déposé, lequel est disponible ailleurs."
 
-#: src/Job/RecoverContributionFiles.php:404
+#: src/Job/RecoverContributionFiles.php:441
 msgid "The file is not the uploaded one."
 msgstr "Le fichier n’est pas celui téléchargé."
 
-#: src/Job/RecoverContributionFiles.php:466
+#: src/Job/RecoverContributionFiles.php:518
+msgid ""
+"The file is missing, but the work is published: it may be an attachment "
+"removed after the publication."
+msgstr ""
+"Le fichier est absent, mais le travail est publié : il peut s’agir d’une "
+"pièce jointe supprimée après la publication."
+
+#: src/Job/RecoverContributionFiles.php:520
 msgid "The item has no media for this file and the file is missing."
 msgstr "Le contenu n’a aucun média pour ce fichier et le fichier manque."
 
-#: src/Job/RecoverContributionFiles.php:478
+#: src/Job/RecoverContributionFiles.php:540
+msgid ""
+"The work is published as a reworked file: this file is an attachment or the "
+"original version."
+msgstr ""
+"Le travail est publié sous forme retravaillée : ce fichier est une pièce "
+"jointe ou la version d’origine."
+
+#: src/Job/RecoverContributionFiles.php:544
 msgid ""
 "The item has other media: the file may have been replaced by a reworked one "
 "or not published on purpose."
@@ -1328,7 +1419,15 @@ msgstr ""
 "Le contenu a d’autres médias : le fichier a pu être remplacé par une version "
 "retravaillée ou ne pas être publié volontairement."
 
-#: src/Job/RecoverContributionFiles.php:484
+#: src/Job/RecoverContributionFiles.php:552
+msgid ""
+"This file does not match the work: it may be an attachment (authorization, "
+"form…), so it is not published."
+msgstr ""
+"Ce fichier ne correspond pas au travail : il peut s’agir d’une pièce jointe "
+"(autorisation, formulaire…), il n’est donc pas publié."
+
+#: src/Job/RecoverContributionFiles.php:562
 msgid ""
 "The item has no media: it can be created by the repair with the option to "
 "create the media."
@@ -1336,7 +1435,15 @@ msgstr ""
 "Le contenu n’a aucun média : il peut être créé par la réparation avec "
 "l’option de création des médias."
 
-#: src/Job/RecoverContributionFiles.php:489
+#: src/Job/RecoverContributionFiles.php:563
+msgid ""
+"The item has no media and the content of the file does not confirm that it "
+"is the work: check it."
+msgstr ""
+"Le contenu n’a pas de média et le contenu du fichier ne confirme pas qu’il "
+"s’agit du travail : à vérifier."
+
+#: src/Job/RecoverContributionFiles.php:569
 msgid ""
 "The content of the media does not match the contribution (pages, creator, "
 "title): check it."
@@ -1344,7 +1451,7 @@ msgstr ""
 "Le contenu du média ne correspond pas à la contribution (pages, auteur, "
 "titre) : vérifiez-le."
 
-#: src/Job/RecoverContributionFiles.php:517
+#: src/Job/RecoverContributionFiles.php:597
 msgid ""
 "The original file of the media is not the ingested one, that is available "
 "elsewhere."
@@ -1352,18 +1459,18 @@ msgstr ""
 "Le fichier original du média n’est pas celui qui a été importé, lequel est "
 "disponible ailleurs."
 
-#: src/Job/RecoverContributionFiles.php:518
+#: src/Job/RecoverContributionFiles.php:598
 msgid "The original file of the media is not the ingested one."
 msgstr "Le fichier original du média n’est pas celui qui a été importé."
 
-#: src/Job/RecoverContributionFiles.php:527
+#: src/Job/RecoverContributionFiles.php:607
 msgid ""
 "The original file of the media is missing and no identical copy was found."
 msgstr ""
 "Le fichier original du média est absent et aucune copie identique n’a été "
 "trouvée."
 
-#: src/Job/RecoverContributionFiles.php:554
+#: src/Job/RecoverContributionFiles.php:634
 msgid ""
 "The same stored file is used by several contributions: check that it is a "
 "common work."
@@ -1371,7 +1478,7 @@ msgstr ""
 "Le même fichier stocké est utilisé par plusieurs contributions : vérifiez "
 "qu’il s’agit d’un travail commun."
 
-#: src/Job/RecoverContributionFiles.php:562
+#: src/Job/RecoverContributionFiles.php:642
 msgid ""
 "Several contributions have a file with the same content: check that it is a "
 "common work."
@@ -1379,7 +1486,7 @@ msgstr ""
 "Plusieurs contributions ont un fichier au contenu identique : vérifiez qu’il "
 "s’agit d’un travail commun."
 
-#: src/Job/RecoverContributionFiles.php:601
+#: src/Job/RecoverContributionFiles.php:681
 #, php-format
 msgid ""
 "Former file of the contribution, removed or replaced by the contributor on "
@@ -1388,151 +1495,180 @@ msgstr ""
 "Ancien fichier de la contribution, retiré ou remplacé par le contributeur le "
 "%1$s (%2$s)."
 
-#: src/Job/RecoverContributionFiles.php:602
+#: src/Job/RecoverContributionFiles.php:682
 msgid "The file is used by no contribution."
 msgstr "Le fichier n’est utilisé par aucune contribution."
 
-#: src/Job/RecoverContributionFiles.php:658
+#: src/Job/RecoverContributionFiles.php:738
 msgid "The file can be restored by the repair."
 msgstr "Le fichier peut être restauré par le processus de réparation."
 
-#: src/Job/RecoverContributionFiles.php:663
+#: src/Job/RecoverContributionFiles.php:743
 msgid "A file exists already at the expected path."
 msgstr "Un fichier existe déjà à l’emplacement prévu."
 
-#: src/Job/RecoverContributionFiles.php:668
+#: src/Job/RecoverContributionFiles.php:748
 msgid "The directory cannot be created."
 msgstr "Le dossier ne peut pas être créé."
 
-#: src/Job/RecoverContributionFiles.php:674
+#: src/Job/RecoverContributionFiles.php:754
 msgid "The copy failed."
 msgstr "La copie a échoué."
 
-#: src/Job/RecoverContributionFiles.php:854
+#: src/Job/RecoverContributionFiles.php:806
+msgid ""
+"The content of the file cannot be checked (not a pdf or no pdfinfo): the "
+"media is private, check that it is the work and not an attachment."
+msgstr ""
+"Le contenu du fichier ne peut pas être vérifié (pas un pdf ou pdfinfo "
+"absent) : le média est privé, vérifier qu’il s’agit du travail et non d’une "
+"pièce jointe."
+
+#: src/Job/RecoverContributionFiles.php:1014
 msgid "candidate"
 msgstr "candidat"
 
-#: src/Job/RecoverContributionFiles.php:855
+#: src/Job/RecoverContributionFiles.php:1015
 msgid "candidate confirmed by content"
 msgstr "candidat confirmé par le contenu"
 
-#: src/Job/RecoverContributionFiles.php:856
+#: src/Job/RecoverContributionFiles.php:1016
 msgid "changed file"
 msgstr "fichier modifié"
 
-#: src/Job/RecoverContributionFiles.php:857
+#: src/Job/RecoverContributionFiles.php:1017
 msgid "file not published"
 msgstr "fichier non publié"
 
-#: src/Job/RecoverContributionFiles.php:858
+#: src/Job/RecoverContributionFiles.php:1018
 msgid "lost file"
 msgstr "fichier perdu"
 
-#: src/Job/RecoverContributionFiles.php:859
+#: src/Job/RecoverContributionFiles.php:1019
 msgid "media changed"
 msgstr "média modifié"
 
-#: src/Job/RecoverContributionFiles.php:860
+#: src/Job/RecoverContributionFiles.php:1020
 msgid "media created"
 msgstr "média créé"
 
-#: src/Job/RecoverContributionFiles.php:861
+#: src/Job/RecoverContributionFiles.php:1021
+msgid "media created, content not confirmed"
+msgstr "média créé, contenu non confirmé"
+
+#: src/Job/RecoverContributionFiles.php:1022
 msgid "media not created"
 msgstr "média non créé"
 
-#: src/Job/RecoverContributionFiles.php:862
+#: src/Job/RecoverContributionFiles.php:1023
 msgid "media restorable by hash"
 msgstr "média restaurable par empreinte"
 
-#: src/Job/RecoverContributionFiles.php:863
+#: src/Job/RecoverContributionFiles.php:1024
 msgid "media restored by hash"
 msgstr "média restauré par empreinte"
 
-#: src/Job/RecoverContributionFiles.php:864
+#: src/Job/RecoverContributionFiles.php:1025
 msgid "media without file"
 msgstr "média sans fichier"
 
-#: src/Job/RecoverContributionFiles.php:865
+#: src/Job/RecoverContributionFiles.php:1026
 msgid "not restored"
 msgstr "non restauré"
 
-#: src/Job/RecoverContributionFiles.php:867
+#: src/Job/RecoverContributionFiles.php:1028
 msgid "orphan moved to trash"
 msgstr "orphelin mis à la corbeille"
 
-#: src/Job/RecoverContributionFiles.php:868
+#: src/Job/RecoverContributionFiles.php:1029
+msgid "published as a reworked file"
+msgstr "publié sous forme retravaillée"
+
+#: src/Job/RecoverContributionFiles.php:1030
 msgid "removed by the contributor"
 msgstr "retiré par le contributeur"
 
-#: src/Job/RecoverContributionFiles.php:869
+#: src/Job/RecoverContributionFiles.php:1031
 msgid "removed by the contributor, moved to trash"
 msgstr "retiré par le contributeur, mis à la corbeille"
 
-#: src/Job/RecoverContributionFiles.php:870
+#: src/Job/RecoverContributionFiles.php:1032
+msgid "removed after the publication"
+msgstr "supprimé après la publication"
+
+#: src/Job/RecoverContributionFiles.php:1033
 msgid "restorable"
 msgstr "restaurable"
 
-#: src/Job/RecoverContributionFiles.php:871
+#: src/Job/RecoverContributionFiles.php:1034
 msgid "restorable by date, confirmed by content"
 msgstr "restaurable par la date, confirmé par le contenu"
 
-#: src/Job/RecoverContributionFiles.php:872
+#: src/Job/RecoverContributionFiles.php:1035
 msgid "restorable by hash"
 msgstr "restaurable par empreinte"
 
-#: src/Job/RecoverContributionFiles.php:873
+#: src/Job/RecoverContributionFiles.php:1036
 msgid "restorable from the trash"
 msgstr "restaurable depuis la corbeille"
 
-#: src/Job/RecoverContributionFiles.php:874
+#: src/Job/RecoverContributionFiles.php:1037
 msgid "restored from the trash"
 msgstr "restauré depuis la corbeille"
 
-#: src/Job/RecoverContributionFiles.php:875
+#: src/Job/RecoverContributionFiles.php:1038
 msgid "restored by date, confirmed by content"
 msgstr "restauré par la date, confirmé par le contenu"
 
-#: src/Job/RecoverContributionFiles.php:876
+#: src/Job/RecoverContributionFiles.php:1039
 msgid "restored by hash"
 msgstr "restauré par empreinte"
 
-#: src/Job/RecoverContributionFiles.php:877
+#: src/Job/RecoverContributionFiles.php:1040
 msgid "same content"
 msgstr "contenu identique"
 
-#: src/Job/RecoverContributionFiles.php:878
+#: src/Job/RecoverContributionFiles.php:1041
 msgid "shared file"
 msgstr "fichier partagé"
 
-#: src/Job/RecoverContributionFiles.php:879
+#: src/Job/RecoverContributionFiles.php:1042
 msgid "suspect file"
 msgstr "fichier suspect"
 
-#: src/Job/RecoverContributionFiles.php:880
+#: src/Job/RecoverContributionFiles.php:1043
 msgid "suspect media"
 msgstr "média suspect"
 
-#: src/Job/RecoverContributionFiles.php:881
+#: src/Job/RecoverContributionFiles.php:1044
 msgid "unsafe store"
 msgstr "nom de stockage dangereux"
 
-#: src/Job/RecoverContributionFiles.php:882
+#: src/Job/RecoverContributionFiles.php:1045
 msgid "validated without file"
 msgstr "validé sans fichier"
 
-#: src/Job/RecoverContributionFiles.php:883
+#: src/Job/RecoverContributionFiles.php:1046
 msgid "validated without media"
 msgstr "validé sans média"
 
-#: src/Job/RecoverContributionFiles.php:896
+#: src/Job/RecoverContributionFiles.php:1059
 msgid "api:contributions"
 msgstr "api:contributions"
 
-#: src/Job/RecoverContributionFiles.php:920
+#: src/Job/RecoverContributionFiles.php:1083
 msgid "Report ({count} rows): {link}{report}{link_end}."
 msgstr "Rapport ({count} lignes) : {link}{report}{link_end}."
 
-#: src/Job/RecoverContributionFiles.php:953
+#: src/Job/RecoverContributionFiles.php:1115
+msgid ""
+"The report cannot be written with the module Spreadsheet, so it is written "
+"as a tsv file: {message}"
+msgstr ""
+"Le rapport ne peut pas être écrit avec le module Spreadsheet, il est donc "
+"écrit en fichier tsv : {message}"
+
+#: src/Job/RecoverContributionFiles.php:1128
 msgid ""
 "The report is written in the temporary directory {directory}: check the "
 "rights of the directory files/contribution_report."
@@ -1540,17 +1676,21 @@ msgstr ""
 "Le rapport est écrit dans le dossier temporaire {directory} : vérifiez les "
 "droits du dossier files/contribution_report."
 
-#: src/Job/RecoverContributionFiles.php:998
+#: src/Job/RecoverContributionFiles.php:1173
 msgid "Report: {link}{report}{link_end}."
 msgstr "Rapport : {link}{report}{link_end}."
 
-#: src/Job/RecoverContributionFiles.php:1021
-msgid "Check of the files of the contributions done ({mode}): {summary}."
-msgstr "Contrôle des fichiers des contributions terminé ({mode}) : {summary}."
+#: src/Job/RecoverContributionFiles.php:1216
+msgid "Repair of the files of the contributions done: {summary}."
+msgstr "Réparation des fichiers des contributions terminée : {summary}."
 
-#: src/Job/RecoverContributionFiles.php:1041
-msgid "Contributions \"{category}\": {ids}."
-msgstr "Contributions \"{category}\" : {ids}."
+#: src/Job/RecoverContributionFiles.php:1217
+msgid "Check of the files of the contributions done: {summary}."
+msgstr "Vérification des fichiers des contributions terminée : {summary}."
+
+#: src/Job/RecoverContributionFiles.php:1234
+msgid "{category}: contributions {contribution_ids} ({count} files)."
+msgstr "{category} : contributions {contribution_ids} ({count} fichiers)."
 
 #: src/Job/ConvertCollecting.php:64
 msgid "There is no data from the module Collecting to convert."
@@ -2144,7 +2284,7 @@ msgstr ""
 "attaché à la contribution #{contribution_id}"
 
 #: src/Api/Representation/TokenRepresentation.php:129
-#: src/Controller/Admin/ContributionController.php:388
+#: src/Controller/Admin/ContributionController.php:512
 msgid "A site is required to create a public token."
 msgstr "Un site est nécessaire pour créer un jeton public."
 
@@ -2172,17 +2312,25 @@ msgstr "Le fichier n’est pas un vrai fichier."
 msgid "The file is not readable."
 msgstr "Le fichier n’est pas lisible."
 
-#: src/Media/Ingester/Contribution.php:43
+#: src/Media/Ingester/Contribution.php:66
 msgid "The store for file is not set."
 msgstr "L’emplacement de stockage du fichier n’est pas défini."
 
-#: src/Media/Ingester/Contribution.php:60
+#: src/Media/Ingester/Contribution.php:83
 #, php-format
 msgid ""
 "The file \"%s\" was modified since its upload: check it before validation."
 msgstr ""
 "Le fichier « %s » a été modifié depuis son dépôt : vérifiez-le avant la "
 "validation."
+
+#: src/Media/Ingester/Contribution.php:102
+msgid ""
+"The content of the file \"{file}\" does not match the contribution (pages, "
+"creator, title): the media is private, check it."
+msgstr ""
+"Le contenu du fichier « {file} » ne correspond pas à la contribution (pages, "
+"auteur, titre) : le média est privé, vérifiez-le."
 
 #: src/Controller/Admin/ContributionController.php:158
 msgid ""
@@ -2206,28 +2354,57 @@ msgstr ""
 "surlignés en orange et peuvent être {link_filter}filtrés dans la "
 "barre{link_end}."
 
-#: src/Controller/Admin/ContributionController.php:199
-msgid "This contribution is a new resource or has no more resource."
-msgstr ""
-"Cette contribution est une nouvelle ressource ou n’a plus de ressource."
+#: src/Controller/Admin/ContributionController.php:201
+msgid "Check the files"
+msgstr "Vérifier les fichiers"
 
-#: src/Controller/Admin/ContributionController.php:256
+#: src/Controller/Admin/ContributionController.php:215
+msgid "Process"
+msgstr "Traitement"
+
+#: src/Controller/Admin/ContributionController.php:254
+msgid ""
+"Checking the files of the contributions (job {link_job}#{job_id}{link_end}, "
+"{link_log}logs{link_end}). The report is linked in the logs."
+msgstr ""
+"Vérification des fichiers des contributions (tâche {link_job}n° {job_id}"
+"{link_end}, {link_log}journaux{link_end}). Le rapport est lié dans les "
+"journaux."
+
+#: src/Controller/Admin/ContributionController.php:270
+msgid ""
+"Repairing the files of the contributions (job {link_job}#{job_id}{link_end}, "
+"{link_log}logs{link_end}). The report is linked in the logs."
+msgstr ""
+"Réparation des fichiers des contributions (tâche {link_job}n° {job_id}"
+"{link_end}, {link_log}journaux{link_end}). Le rapport est lié dans les "
+"journaux."
+
+#: src/Controller/Admin/ContributionController.php:297
+msgid ""
+"A check or a repair of the files is already running (job #{job_id}): wait "
+"for its end."
+msgstr ""
+"Un contrôle ou une réparation des fichiers est déjà en cours (tâche n° "
+"{job_id}) : attendez sa fin."
+
+#: src/Controller/Admin/ContributionController.php:380
 msgid "contribution"
 msgstr "contribution"
 
-#: src/Controller/Admin/ContributionController.php:274
+#: src/Controller/Admin/ContributionController.php:398
 msgid "Contribution successfully deleted"
 msgstr "La contribution a été correctement supprimée"
 
-#: src/Controller/Admin/ContributionController.php:295
+#: src/Controller/Admin/ContributionController.php:419
 msgid "You must select at least one contribution to batch delete."
 msgstr "Vous devez choisir au moins une contribution pour supprimer en lot."
 
-#: src/Controller/Admin/ContributionController.php:304
+#: src/Controller/Admin/ContributionController.php:428
 msgid "Contributions successfully deleted"
 msgstr "Les contributions ont été correctement supprimées"
 
-#: src/Controller/Admin/ContributionController.php:332
+#: src/Controller/Admin/ContributionController.php:456
 msgid ""
 "Deleting contributions. This may take a while (job {link_job}#{job_id}"
 "{link_end}, {link_log}logs{link_end})."
@@ -2235,17 +2412,17 @@ msgstr ""
 "Suppression des contributions. Cela peut prendre un moment (tâche {link_job}"
 "#{job_id}{link_end}, {link_log}journaux{link_end})."
 
-#: src/Controller/Admin/ContributionController.php:379
+#: src/Controller/Admin/ContributionController.php:503
 msgid "You can create token only for items, media and item sets."
 msgstr ""
 "Vous pouvez créer un jeton seulement pour les contenus, les médias et les "
 "collections."
 
-#: src/Controller/Admin/ContributionController.php:418
+#: src/Controller/Admin/ContributionController.php:542
 msgid "You must select at least one resource to create a token."
 msgstr "Vous devez choisir au moins une ressource pour créer un jeton."
 
-#: src/Controller/Admin/ContributionController.php:427
+#: src/Controller/Admin/ContributionController.php:551
 msgid ""
 "You set the optional email \"{email}\" to create a contribution token, but "
 "it is not well-formed."
@@ -2253,7 +2430,7 @@ msgstr ""
 "Vous avez saisi « {email} » comme mail optionnel pour le jeton de "
 "contribution, mais il n’est pas correctement écrit."
 
-#: src/Controller/Admin/ContributionController.php:469
+#: src/Controller/Admin/ContributionController.php:593
 msgid ""
 "Created {total} contribution tokens (email: {email}, duration: {duration}): "
 "{urls}"
@@ -2261,27 +2438,27 @@ msgstr ""
 "Création de {total} jetons de contribution (email : {email}, durée : "
 "{duration}) : {urls}"
 
-#: src/Controller/Admin/ContributionController.php:472
+#: src/Controller/Admin/ContributionController.php:596
 msgid "none"
 msgstr "aucun"
 
-#: src/Controller/Admin/ContributionController.php:474
+#: src/Controller/Admin/ContributionController.php:598
 msgid "{days} days"
 msgstr "{days} jours"
 
-#: src/Controller/Admin/ContributionController.php:475
+#: src/Controller/Admin/ContributionController.php:599
 msgid "unlimited"
 msgstr "illimité"
 
-#: src/Controller/Admin/ContributionController.php:513
+#: src/Controller/Admin/ContributionController.php:637
 msgid "Resource #{resource_id} has no tokens to expire."
 msgstr "La ressource #{resource_id} n’a pas de jeton à expirer."
 
-#: src/Controller/Admin/ContributionController.php:536
+#: src/Controller/Admin/ContributionController.php:660
 msgid "All tokens of the resource were expired."
 msgstr "Tous les jetons de la ressource ont été expirés."
 
-#: src/Controller/Admin/ContributionController.php:824
+#: src/Controller/Admin/ContributionController.php:948
 msgid ""
 "The template \"{val}\" to convert into from template {template_id} does not "
 "exist or is not valid. The conversion is skipped"
@@ -2289,7 +2466,7 @@ msgstr ""
 "Le modèle \"{val}\" à convertir à partir du modèle {template_id} n’existe "
 "pas ou n’est pas valide. La conversion est ignorée"
 
-#: src/Controller/Admin/ContributionController.php:832
+#: src/Controller/Admin/ContributionController.php:956
 msgid ""
 "The template \"{val}\" should be converted to the same template. Check the "
 "template settings."
@@ -2297,7 +2474,7 @@ msgstr ""
 "Le modèle \"{val}\" devrait être converti dans le même modèle. Vérifiez les "
 "paramètres du modèle."
 
-#: src/Controller/Admin/ContributionController.php:855
+#: src/Controller/Admin/ContributionController.php:979
 msgid ""
 "The template \"{template_id}\" to convert into from template {template_id_2} "
 "does not validate the resource. Check the consistency between the two "
@@ -2307,7 +2484,7 @@ msgstr ""
 "ne valide pas la ressource. Vérifier la cohérence entre les deux modèles ou "
 "les valeurs requises manquantes dans le second modèle."
 
-#: src/Controller/Admin/ContributionController.php:1156
+#: src/Controller/Admin/ContributionController.php:1280
 msgid "Message successfully sent to {email}."
 msgstr "Message envoyé avec succès à {email}."
 
@@ -2325,7 +2502,7 @@ msgstr ""
 "{contribution_id}, mais seuls {count} de ses {total} fichiers ont été "
 "ajoutés comme médias. Vérifiez le contenu et la contribution."
 
-#: src/Controller/Site/ContributionController.php:226
+#: src/Controller/Site/ContributionController.php:229
 msgid ""
 "A template is required to add a resource. Ask the administrator for more "
 "information."
@@ -2333,8 +2510,8 @@ msgstr ""
 "Un modèle est nécessaire pour ajouter une ressource. Merci de contacter "
 "l’administrateur pour plus d’information."
 
-#: src/Controller/Site/ContributionController.php:352
-#: src/Controller/Site/ContributionController.php:681
+#: src/Controller/Site/ContributionController.php:355
+#: src/Controller/Site/ContributionController.php:684
 msgid ""
 "Your contribution was detected as spam and was not saved. Please retry or "
 "contact us."
@@ -2342,20 +2519,20 @@ msgstr ""
 "Votre contribution a été identifiée comme du spam et n’a pas été "
 "enregistrée. Merci de réessayer ou de nous contacter."
 
-#: src/Controller/Site/ContributionController.php:413
+#: src/Controller/Site/ContributionController.php:416
 msgid "Contribution successfully saved!"
 msgstr "La contribution a été correctement enregistrée !"
 
-#: src/Controller/Site/ContributionController.php:414
+#: src/Controller/Site/ContributionController.php:417
 msgid "Review it before its submission."
 msgstr "Vérifiez-la avant de la soumettre."
 
-#: src/Controller/Site/ContributionController.php:428
-#: src/Controller/Site/ContributionController.php:767
+#: src/Controller/Site/ContributionController.php:431
+#: src/Controller/Site/ContributionController.php:770
 msgid "An error occurred: check your input."
 msgstr "Une erreur interne s’est produite : merci de vérifier votre saisie."
 
-#: src/Controller/Site/ContributionController.php:603
+#: src/Controller/Site/ContributionController.php:606
 msgid ""
 "This resource cannot be edited: no resource template, no fields, or not "
 "allowed."
@@ -2363,117 +2540,117 @@ msgstr ""
 "Cette ressource ne peut pas être modifiée. Merci de contacter "
 "l’administrateur pour plus d’information."
 
-#: src/Controller/Site/ContributionController.php:657
+#: src/Controller/Site/ContributionController.php:660
 msgid "This contribution has been submitted and cannot be edited."
 msgstr "Cette contribution a été soumise et ne peut pas être modifiée."
 
-#: src/Controller/Site/ContributionController.php:714
-#: src/Controller/Site/ContributionController.php:968
+#: src/Controller/Site/ContributionController.php:717
+#: src/Controller/Site/ContributionController.php:971
 msgid "Contribution successfully submitted!"
 msgstr "La contribution a été correctement envoyée !"
 
-#: src/Controller/Site/ContributionController.php:718
+#: src/Controller/Site/ContributionController.php:721
 msgid "This contribution is already submitted and cannot be updated."
 msgstr "Cette contribution est déjà soumise et ne peut pas être mise à jour."
 
-#: src/Controller/Site/ContributionController.php:721
+#: src/Controller/Site/ContributionController.php:724
 msgid "No change."
 msgstr "Pas de changement."
 
-#: src/Controller/Site/ContributionController.php:735
+#: src/Controller/Site/ContributionController.php:738
 msgid "Contribution successfully updated!"
 msgstr "La contribution a été correctement mise à jour !"
 
-#: src/Controller/Site/ContributionController.php:825
+#: src/Controller/Site/ContributionController.php:828
 msgid "The delete confirm action is currently unavailable"
 msgstr ""
 "L’action de confirmation de suppression n’est pas disponible actuellement"
 
-#: src/Controller/Site/ContributionController.php:834
+#: src/Controller/Site/ContributionController.php:837
 msgid "Deletion can be processed only with a post."
 msgstr "La suppression n’est possible que via un « post »."
 
-#: src/Controller/Site/ContributionController.php:844
+#: src/Controller/Site/ContributionController.php:847
 msgid "A contribution cannot be updated or deleted."
 msgstr "La contribution ne peut pas être mise à jour ou supprimée."
 
-#: src/Controller/Site/ContributionController.php:850
+#: src/Controller/Site/ContributionController.php:853
 msgid "The user is not allowed to delete the contribution."
 msgstr "L’utilisateur n’a pas les droits pour supprimer la contribution."
 
-#: src/Controller/Site/ContributionController.php:856
+#: src/Controller/Site/ContributionController.php:859
 msgid "This contribution has been validated and cannot be deleted."
 msgstr "Cette contribution a été validée et ne peut pas être supprimée."
 
-#: src/Controller/Site/ContributionController.php:858
+#: src/Controller/Site/ContributionController.php:861
 msgid "This contribution has been taken in charge and cannot be deleted."
 msgstr ""
 "Cette contribution a été prise en charge et ne peut pas être supprimée."
 
-#: src/Controller/Site/ContributionController.php:860
+#: src/Controller/Site/ContributionController.php:863
 msgid "This contribution has been submitted and cannot be deleted."
 msgstr "Cette contribution a été soumise et ne peut pas être supprimée."
 
-#: src/Controller/Site/ContributionController.php:863
+#: src/Controller/Site/ContributionController.php:866
 msgid "This contribution cannot be deleted."
 msgstr "La contribution ne peut pas être supprimée."
 
-#: src/Controller/Site/ContributionController.php:874
+#: src/Controller/Site/ContributionController.php:877
 msgid "Contribution successfully deleted."
 msgstr "La contribution a été correctement supprimée."
 
-#: src/Controller/Site/ContributionController.php:876
+#: src/Controller/Site/ContributionController.php:879
 msgid "An issue occurred and the contribution was not deleted."
 msgstr "Un problème est survenu et la contribution n’a pas été supprimée."
 
-#: src/Controller/Site/ContributionController.php:913
+#: src/Controller/Site/ContributionController.php:916
 msgid "Only a whole contribution can be submitted."
 msgstr "Seules les contributions complètes peuvent être soumises."
 
-#: src/Controller/Site/ContributionController.php:924
+#: src/Controller/Site/ContributionController.php:927
 msgid "Only the contributor can update a contribution."
 msgstr "Seul le contributeur peut mettre à jour une contribution."
 
-#: src/Controller/Site/ContributionController.php:930
+#: src/Controller/Site/ContributionController.php:933
 msgid "This contribution has been validated and cannot be updated."
 msgstr "Cette contribution a été validée et ne peut pas être modifiée."
 
-#: src/Controller/Site/ContributionController.php:932
+#: src/Controller/Site/ContributionController.php:935
 msgid "This contribution has been taken in charge and cannot be updated."
 msgstr "Cette contribution a été prise en charge et ne peut pas être modifiée."
 
-#: src/Controller/Site/ContributionController.php:934
+#: src/Controller/Site/ContributionController.php:937
 msgid "This contribution has already been submitted and cannot be updated."
 msgstr "Cette contribution est déjà soumise et ne peut pas être modifiée."
 
-#: src/Controller/Site/ContributionController.php:937
+#: src/Controller/Site/ContributionController.php:940
 msgid "This contribution cannot be updated."
 msgstr "La contribution ne peut pas être mise à jour."
 
-#: src/Controller/Site/ContributionController.php:964
+#: src/Controller/Site/ContributionController.php:967
 msgid "An error occurred: check your submission or ask an administrator."
 msgstr ""
 "Une erreur interne s’est produite : merci de vérifier votre saisie ou de "
 "contacter l’administrateur."
 
-#: src/Controller/Site/ContributionController.php:1105
+#: src/Controller/Site/ContributionController.php:1122
 msgid "A contribution was blocked as spam ({reasons})."
 msgstr ""
 "Une contribution a été bloquée car considérée comme du spam ({reasons})."
 
-#: src/Controller/Site/ContributionController.php:1176
+#: src/Controller/Site/ContributionController.php:1193
 msgid "Your name is required."
 msgstr "Votre nom est obligatoire."
 
-#: src/Controller/Site/ContributionController.php:1181
+#: src/Controller/Site/ContributionController.php:1198
 msgid "Your email is required."
 msgstr "Votre e-mail est obligatoire."
 
-#: src/Controller/Site/ContributionController.php:1185
+#: src/Controller/Site/ContributionController.php:1202
 msgid "Your email is not valid."
 msgstr "Votre e-mail n’est pas valide."
 
-#: src/Controller/Site/ContributionController.php:1231
+#: src/Controller/Site/ContributionController.php:1248
 msgid ""
 "User {user} has made a contribution for resource #{resource} ({title}) "
 "(action: {action})."
@@ -2481,7 +2658,7 @@ msgstr ""
 "L’utilisateur {user} a fait une contribution pour la ressource #{resource} "
 "({title}) (action : {action})."
 
-#: src/Controller/Site/ContributionController.php:1242
+#: src/Controller/Site/ContributionController.php:1259
 msgid ""
 "An anonymous user has made a contribution for resource {resource} ({title}) "
 "(action: {action})."
@@ -2489,15 +2666,15 @@ msgstr ""
 "Un utilisateur anonyme a fait une contribution pour la ressource {resource} "
 "({title}) (action : {action})."
 
-#: src/Controller/Site/ContributionController.php:1252
+#: src/Controller/Site/ContributionController.php:1269
 msgid "User {user} has made a contribution (action: {action})."
 msgstr "L’utilisateur {user} a fait une contribution (action : {action})."
 
-#: src/Controller/Site/ContributionController.php:1261
+#: src/Controller/Site/ContributionController.php:1278
 msgid "An anonymous user has made a contribution (action: {action})."
 msgstr "Un utilisateur anonyme a fait une contribution (action : {action})."
 
-#: src/Controller/Site/ContributionController.php:1280
+#: src/Controller/Site/ContributionController.php:1297
 msgid ""
 "The author of this contribution has no valid email. Check it or check the "
 "config."
@@ -2505,7 +2682,7 @@ msgstr ""
 "L’auteur de la contribution n’a pas un mail correct. Vérifiez-le ou vérifier "
 "la configuration."
 
-#: src/Controller/Site/ContributionController.php:1289
+#: src/Controller/Site/ContributionController.php:1306
 msgid ""
 "Hi,\n"
 "Thanks for your contribution.\n"
@@ -2521,19 +2698,19 @@ msgstr ""
 "\n"
 "Cordialement,"
 
-#: src/Controller/Site/ContributionController.php:1856
+#: src/Controller/Site/ContributionController.php:1873
 msgid "File {key}: {error}"
 msgstr "Fichier {key} : {error}"
 
-#: src/Controller/Site/ContributionController.php:1867
+#: src/Controller/Site/ContributionController.php:1884
 msgid "Empty file for key {key}"
 msgstr "Fichier vide pour l’index {key}"
 
-#: src/Controller/Site/ContributionController.php:1884
+#: src/Controller/Site/ContributionController.php:1901
 msgid "Invalid file type for key {key}"
 msgstr "Type de fichier incorrect pour l’index {key}"
 
-#: src/Controller/Site/ContributionController.php:1946
+#: src/Controller/Site/ContributionController.php:1963
 msgid "Forbidden access."
 msgstr "Accès interdit."
 
@@ -2573,11 +2750,11 @@ msgstr "Remplissable"
 msgid "Not submitted"
 msgstr "Non soumis"
 
-#: config/module.config.php:319
+#: config/module.config.php:322
 msgid "Your contribution on {main_title}"
 msgstr "Votre contribution sur {main_title}"
 
-#: config/module.config.php:320
+#: config/module.config.php:323
 msgid ""
 "Hello,\n"
 "\n"
@@ -2599,19 +2776,120 @@ msgstr ""
 "\n"
 "Cordialement,"
 
+#~ msgid "This contribution is a new resource or has no more resource."
+#~ msgstr ""
+#~ "Cette contribution est une nouvelle ressource ou n’a plus de ressource."
+
+#, php-format
+#~ msgid "%1$s: %2$d files, %3$d contributions"
+#~ msgstr "%1$s : %2$d fichiers, %3$d contributions"
+
+#~ msgid "{category} ({count} files): contributions {ids}."
+#~ msgstr "{category} ({count} fichiers) : contributions {ids}."
+
+#~ msgid "Check of the files of the contributions: mode {mode}."
+#~ msgstr "Vérification des fichiers des contributions : mode {mode}"
+
+#~ msgid "Check of the files of the contributions done ({mode}): {summary}."
+#~ msgstr ""
+#~ "Contrôle des fichiers des contributions terminé ({mode}) : {summary}."
+
+#~ msgid "Contributions \"{category}\": {ids}."
+#~ msgstr "Contributions \"{category}\" : {ids}."
+
+#~ msgid ""
+#~ "A background job was dispatched to check the files of the contributions "
+#~ "and to fill the index of the files ({link}job #{job_id}{link_end}, "
+#~ "{link_log}logs{link_end}). Nothing is modified. Read the report linked in "
+#~ "the logs, then repair the files with the button of the page of the "
+#~ "contributions, if needed."
+#~ msgstr ""
+#~ "Une tâche de fond a été lancée pour contrôler les fichiers des "
+#~ "contributions et remplir l’index des fichiers ({link}tâche n° {job_id}"
+#~ "{link_end}, {link_log}journaux{link_end}). Rien n’est modifié. Lisez le "
+#~ "rapport lié dans les journaux, puis réparez les fichiers avec le bouton "
+#~ "de la page des contributions, si besoin."
+
+#~ msgid ""
+#~ "The missing files of the contributions are restored from identical "
+#~ "copies, or by date when a single candidate is confirmed by its content. "
+#~ "The other candidates are only listed. No file is removed and no media is "
+#~ "created."
+#~ msgstr ""
+#~ "Les fichiers manquants des contributions sont restaurés à partir de "
+#~ "copies identiques, ou par la date quand un seul candidat est confirmé par "
+#~ "son contenu. Les autres candidats sont seulement listés. Aucun fichier "
+#~ "n’est supprimé et aucun média n’est créé."
+
+#~ msgid ""
+#~ "A background job was dispatched to check the files of the contributions, "
+#~ "to restore the missing ones from identical copies and to fill the index "
+#~ "of the files ({link}job #{job_id}{link_end}, {link_log}logs{link_end}). "
+#~ "No file is removed. Check the report in files/contribution_report: the "
+#~ "candidate files found by date and the files whose content does not match "
+#~ "their contribution are only listed. The candidates can be restored by the "
+#~ "task \"Repair\" of the module EasyAdmin."
+#~ msgstr ""
+#~ "Une tâche de fond a été lancée pour contrôler les fichiers des "
+#~ "contributions, restaurer les fichiers manquants à partir de copies "
+#~ "identiques et remplir l’index des fichiers ({link}tâche n° {job_id}"
+#~ "{link_end}, {link_log}journaux{link_end}). Aucun fichier n’est supprimé. "
+#~ "Consultez le rapport dans files/contribution_report : les fichiers "
+#~ "candidats trouvés par la date et les fichiers dont le contenu ne "
+#~ "correspond pas à leur contribution sont seulement listés. Les candidats "
+#~ "peuvent être restaurés par la tâche « Réparer » du module EasyAdmin."
+
+#~ msgid "Contribute: Check the files of the contributions (report only)"
+#~ msgstr ""
+#~ "Contribute : Contrôler les fichiers des contributions (rapport seulement)"
+
+#~ msgid ""
+#~ "Contribute: Repair the files of the contributions (restore the missing "
+#~ "files, by hash or by date confirmed by content, never remove any file)"
+#~ msgstr ""
+#~ "Contribute : Réparer les fichiers des contributions (restaurer les "
+#~ "fichiers manquants, par empreinte ou par date confirmée par le contenu, "
+#~ "sans jamais supprimer de fichier)"
+
+#~ msgid ""
+#~ "Contribute: Repair the files of the contributions and create the missing "
+#~ "media of the validated contributions"
+#~ msgstr ""
+#~ "Contribute : Réparer les fichiers des contributions et créer les médias "
+#~ "manquants des contributions validées"
+
+#~ msgid ""
+#~ "Check that each file of each contribution and of its item exists and is "
+#~ "the uploaded one, list the suspect, shared and orphan files, and restore "
+#~ "the missing files from identical copies. No file is removed. A report is "
+#~ "written in files/contribution_report."
+#~ msgstr ""
+#~ "Vérifier que chaque fichier de chaque contribution et de son contenu "
+#~ "existe et correspond au fichier déposé, lister les fichiers suspects, "
+#~ "partagés et orphelins, et restaurer les fichiers manquants à partir de "
+#~ "copies identiques. Aucun fichier n’est supprimé. Un rapport est écrit "
+#~ "dans files/contribution_report."
+
+#~ msgid ""
+#~ "The file is missing, but the item has media: it may have been removed "
+#~ "after the publication."
+#~ msgstr ""
+#~ "Le fichier est absent, mais le contenu a des médias : il a pu être "
+#~ "supprimé après la publication."
+
+#~ msgid ""
+#~ "The content of the file cannot be checked (not a pdf or no pdfinfo): "
+#~ "check that it is the work and not an attachment."
+#~ msgstr ""
+#~ "Le contenu du fichier ne peut pas être vérifié (pas un pdf ou pdfinfo "
+#~ "absent) : vérifier qu’il s’agit du travail et non d’une pièce jointe."
+
 #~ msgid ""
 #~ "Former file of the contribution, removed or replaced by the contributor "
 #~ "on %s (%s)."
 #~ msgstr ""
 #~ "Ancien fichier de la contribution, retiré ou remplacé par le contributeur "
 #~ "le %s (%s)."
-
-#~ msgid ""
-#~ "A single file matches the date and the content: check it, then restore it "
-#~ "with the repair by date."
-#~ msgstr ""
-#~ "Un seul fichier correspond à la date et au contenu : vérifiez-le, puis "
-#~ "restaurez-le avec la réparation par date."
 
 #~ msgid "File"
 #~ msgstr "Fichier"
